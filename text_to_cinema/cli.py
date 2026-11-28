@@ -55,26 +55,27 @@ def _run_blender(args, mode: str) -> int:
 
 
 def _validate_project_file(path: str):
-    _, shots, errors = load_and_validate_project(path)
+    project_data, shots, errors = load_and_validate_project(path)
     if errors:
         print("Project validation failed:")
         for error in errors:
             print(f"  - {error}")
         return None
     print(f"Valid project: {path} ({len(shots)} shots)")
-    return shots
+    return project_data, shots
 
 
 def _run_project(args) -> int:
-    shots = _validate_project_file(args.file)
-    if shots is None:
+    validated = _validate_project_file(args.file)
+    if validated is None:
         return 1
+    project_data, shots = validated
     output_path = Path(args.output).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="text_to_cinema_") as temp_name:
         temp_dir = Path(temp_name)
         rendered_files = []
-        for index, (shot_id, scene_path) in enumerate(shots, start=1):
+        for index, (shot_id, scene_path, transition, transition_duration) in enumerate(shots, start=1):
             shot_output = temp_dir / f"shot_{index:03d}.mp4"
             shot_args = argparse.Namespace(
                 file=str(scene_path),
@@ -86,18 +87,64 @@ def _run_project(args) -> int:
             result = _run_blender(shot_args, "render")
             if result != 0:
                 return result
-            rendered_files.append(shot_output)
+            rendered_files.append((shot_output, transition, transition_duration))
 
-        concat_file = temp_dir / "concat.txt"
-        concat_file.write_text(
-            "".join(f"file '{path.name}'\n" for path in rendered_files),
-            encoding="utf-8",
-        )
-        command = [
-            args.ffmpeg, "-y", "-f", "concat", "-safe", "0",
-            "-i", str(concat_file), "-c", "copy", "-movflags", "+faststart",
-            str(output_path),
-        ]
+        has_fade = any(item[1] == "fade" for item in rendered_files[1:])
+        if has_fade:
+            durations = []
+            for clip, _, _ in rendered_files:
+                probe = subprocess.run(
+                    [args.ffprobe, "-v", "error", "-show_entries", "format=duration",
+                     "-of", "default=noprint_wrappers=1:nokey=1", str(clip)],
+                    capture_output=True, text=True, check=False,
+                )
+                if probe.returncode != 0:
+                    print(f"FFprobe failed for {clip}", file=sys.stderr)
+                    return probe.returncode or 2
+                try:
+                    durations.append(float(probe.stdout.strip()))
+                except ValueError:
+                    print(f"FFprobe returned an invalid duration for {clip}", file=sys.stderr)
+                    return 2
+            inputs = []
+            for clip, _, _ in rendered_files:
+                inputs.extend(["-i", str(clip)])
+            filters = []
+            current_label = "[0:v]"
+            timeline_duration = durations[0]
+            for index in range(1, len(rendered_files)):
+                _, transition, transition_duration = rendered_files[index]
+                if transition == "fade":
+                    transition_duration = min(transition_duration, durations[index] - 0.05, timeline_duration - 0.05)
+                    if transition_duration < 0.1:
+                        print("Fade transition is longer than the adjacent shots", file=sys.stderr)
+                        return 1
+                    offset = timeline_duration - transition_duration
+                    output_label = f"[v{index}]"
+                    filters.append(
+                        f"{current_label}[{index}:v]xfade=transition=fade:duration={transition_duration:.3f}:offset={offset:.3f}{output_label}"
+                    )
+                    timeline_duration = timeline_duration + durations[index] - transition_duration
+                    current_label = output_label
+                else:
+                    output_label = f"[v{index}]"
+                    filters.append(f"{current_label}[{index}:v]concat=n=2:v=1:a=0{output_label}")
+                    timeline_duration += durations[index]
+                    current_label = output_label
+            command = [args.ffmpeg, "-y", *inputs, "-filter_complex", ";".join(filters),
+                       "-map", current_label, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                       "-movflags", "+faststart", str(output_path)]
+        else:
+            concat_file = temp_dir / "concat.txt"
+            concat_file.write_text(
+                "".join(f"file '{path.name}'\\n" for path, _, _ in rendered_files),
+                encoding="utf-8",
+            )
+            command = [
+                args.ffmpeg, "-y", "-f", "concat", "-safe", "0",
+                "-i", str(concat_file), "-c", "copy", "-movflags", "+faststart",
+                str(output_path),
+            ]
         print("Assembling rendered shots with FFmpeg...")
         try:
             completed = subprocess.run(command, cwd=temp_dir, check=False)
@@ -144,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     project_render_parser.add_argument("file", help="path to the project JSON file")
     project_render_parser.add_argument("--blender", default="blender", help="Blender executable path")
     project_render_parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable path")
+    project_render_parser.add_argument("--ffprobe", default="ffprobe", help="FFprobe executable path")
     project_render_parser.add_argument("--output", default="output/project.mp4", help="output MP4 path")
     project_render_parser.add_argument(
         "--preview", action="store_true",
