@@ -1,0 +1,51 @@
+name: Render sample MP4
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "text_to_cinema/**"
+      - "examples/**"
+      - ".github/workflows/render-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+
+      - name: Install Text-to-Cinema
+        run: python -m pip install -e .
+
+      - name: Render low-resolution MP4 preview
+        run: |
+          blender --version
+          text-to-cinema render examples/first_scene.json --preview --output output/first_scene_preview.mp4
+
+      - name: Verify generated video
+        run: |
+          test -s output/first_scene_preview.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/first_scene_preview.mp4
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: text-to-cinema-first-scene-preview
+          path: output/first_scene_preview.mp4
+          if-no-files-found: error
