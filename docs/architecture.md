@@ -1,7 +1,7 @@
 # Text-to-Cinema — Architecture (v0.1)
 
 ## Goal
-Build an open-source pipeline that turns a structured scene description into a Blender scene and, later, an edited video. The current milestone is a reliable structured-scene pipeline: validation, Blender scene construction, object and camera animation, and MP4 rendering. It is not yet a complete text-to-video generator.
+Build an open-source pipeline that turns a structured scene description into a Blender scene and, later, an edited video. The current milestone is a working structured-scene pipeline: validation, Blender scene construction, object and camera animation, MP4 rendering, and multi-shot assembly with hard cuts. CI has rendered and verified MP4 artifacts. It is not yet a complete text-to-video generator.
 
 ## Cost constraint
 The core project must not require a paid AI API. Users may create JSON manually or use any external AI they choose. The engine consumes JSON and validates it deterministically.
@@ -29,6 +29,8 @@ The core project must not require a paid AI API. Users may create JSON manually 
 - Object transform animation: move, rotate, scale.
 - Camera transform animation: move and rotate via the special `camera` target.
 - Blender rendering to H.264 MP4, with a low-resolution preview mode.
+- Multi-shot project validation and hard-cut assembly with FFmpeg.
+- Camera depth of field, emissive material settings, and world illumination strength.
 
 ## Principles
 - Keep the scene format readable and editable.
