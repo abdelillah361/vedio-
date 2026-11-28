@@ -40,3 +40,8 @@ The v0.1 validator treats the document strictly as data. It does not execute scr
 A project document uses a separate schema at `scene_language/project.schema.json`. It contains a title and an ordered `shots` array. Each shot references a scene JSON file using a relative path and may specify `transition: "cut"` or `transition: "fade"` with optional `transition_duration` (0.1–3 seconds; default 0.5). Fade is a video cross-dissolve rendered by FFmpeg. The transition on a shot describes how it enters from the preceding shot; the first shot transition is ignored. The validator rejects path traversal, duplicate shot IDs, missing scene files, unsupported transitions, and shots with mismatched frame rates.
 
 Use `text-to-cinema validate-project project.json` to check the project, then `text-to-cinema render-project project.json --output output/movie.mp4` to render each shot and join them with FFmpeg. Project v0.1 supports hard cuts and video cross-dissolves. Audio mixing is not implemented yet.
+
+
+### Rigid object-to-bone attachment
+
+A scene object may optionally define `attach_to` using the exact `armature_id.bone_id` form. The target rig and bone must exist. An attached object cannot also define `parent_id`. The object follows the bone rigidly while preserving its initial world transform. An armature may optionally define `parent_id` referencing a scene object so the complete rig follows that object. This feature does not deform vertices; weighted skinning is a later capability.
