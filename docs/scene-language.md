@@ -1,6 +1,6 @@
 # Scene Language v0.1
 
-Text-to-Cinema scenes are UTF-8 JSON documents. Version 0.1 is intentionally small: it describes a scene, a perspective camera, primitive objects, simple transform actions, and lights.
+Text-to-Cinema scenes are UTF-8 JSON documents using a right-handed Y-up world (X is horizontal, Y is vertical, Z is depth). Blender's default Z-up primitive meshes are normalized internally. Version 0.1 currently supports: it describes a scene, a perspective camera, primitive objects, simple transform actions, and lights.
 
 ## Top-level fields
 
