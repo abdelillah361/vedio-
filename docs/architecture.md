@@ -18,9 +18,9 @@ The core project must not require a paid AI API. Users may create JSON manually 
 - v0.1: JSON contract, validator, example, tests, command-line interface.
 - v0.2: basic scene builder with primitive objects and camera.
 - v0.3: Blender integration, primitive geometry, object/camera animation, and MP4 export.
-- v0.4: reusable imported assets, richer materials, and environment building.
-- v0.5: shot sequences, camera rigs, transitions, and timeline composition.
-- v0.6: character rigs, reusable motion clips, and animation retargeting.
+- v0.4: imported GLB/GLTF assets, richer material controls, and environment building.
+- v0.5: transitions, camera rigs, and a timeline editor/model.
+- v0.6: skeletal character rigs, reusable motion clips, and animation retargeting.
 - v0.7: audio, sound design, captions, and final video assembly.
 - Later: optional local AI adapters; the core renderer remains usable without paid APIs.
 
@@ -28,7 +28,11 @@ The core project must not require a paid AI API. Users may create JSON manually 
 - Primitive meshes: cube, sphere, cylinder, plane, cone, torus, and Blender monkey test mesh.
 - Object transform animation: move, rotate, scale.
 - Camera transform animation: move and rotate via the special `camera` target.
-- Blender rendering to H.264 MP4, with a low-resolution preview mode.
+- Object-tracking camera constraint via `camera.target_id`.
+- Parent-child object hierarchies for assembling simple articulated characters.
+- Depth of field, emissive materials, and adjustable world illumination.
+- Multi-shot projects with ordered scenes and hard-cut assembly through FFmpeg.
+- Blender rendering to H.264 MP4, with low-resolution previews.
 - Multi-shot project validation and hard-cut assembly with FFmpeg.
 - Camera depth of field, emissive material settings, and world illumination strength.
 
