@@ -195,6 +195,10 @@ def validate_scene(data: Any) -> list[str]:
         armature_ids.add(rid)
         if not isinstance(rig.get("name"), str) or not rig.get("name", "").strip():
             errors.append(f"{rp}.name: must be a non-empty string")
+        if "parent_id" in rig:
+            parent_id = rig.get("parent_id")
+            if not isinstance(parent_id, str) or parent_id not in object_ids:
+                errors.append(f"{rp}.parent_id: must reference an existing scene object id")
         bones = rig.get("bones")
         if not isinstance(bones, list) or not bones:
             errors.append(f"{rp}.bones: must be a non-empty array")
@@ -237,6 +241,17 @@ def validate_scene(data: Any) -> list[str]:
                     break
                 visited.add(current)
                 current = parents[current]
+
+    # Validate optional rigid object-to-bone attachments.
+    for index, obj in enumerate(objects):
+        if not isinstance(obj, dict) or "attach_to" not in obj:
+            continue
+        target = obj.get("attach_to")
+        parts = target.split(".", 1) if isinstance(target, str) else []
+        if len(parts) != 2 or parts[0] not in armature_bones or parts[1] not in armature_bones.get(parts[0], set()):
+            errors.append(f"objects[{index}].attach_to: must reference an existing armature bone as rig_id.bone_id")
+        if obj.get("parent_id") is not None:
+            errors.append(f"objects[{index}].attach_to: cannot be combined with parent_id")
 
     actions = data["actions"]
     if not isinstance(actions, list):
