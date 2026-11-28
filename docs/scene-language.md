@@ -16,7 +16,7 @@ Text-to-Cinema scenes are UTF-8 JSON documents. Version 0.1 is intentionally sma
 
 ## Object
 
-Each object has `id`, `type: "primitive"`, `shape`, `name`, `position`, `rotation_degrees`, `scale`, and `material`. Supported shapes: `cube`, `sphere`, `cylinder`, `plane`, `cone`, `torus`, and Blender’s `monkey` test mesh. The special action target `camera` can be used for camera movement or rotation; camera scaling is not supported. Scale components must be greater than zero. Material `color` is RGB in the 0–1 range; `metallic` and `roughness` are also in the 0–1 range.
+Each object has `id`, `type: "primitive"`, `shape`, `name`, `position`, `rotation_degrees`, `scale`, and `material`. Optional `parent_id` attaches the object to another object while preserving its initial world transform. Parent links may form nested rigs, but cycles and missing parents are rejected. Supported shapes: `cube`, `sphere`, `cylinder`, `plane`, `cone`, `torus`, and Blender’s `monkey` test mesh. The special action target `camera` can be used for camera movement or rotation; camera scaling is not supported. Scale components must be greater than zero. Material `color` is RGB in the 0–1 range; `metallic` and `roughness` are also in the 0–1 range.
 
 ## Actions
 
@@ -28,7 +28,7 @@ A light has `type` (`area`, `point`, or `sun`), `position`, `color`, and positiv
 
 ## Safety and scope
 
-The v0.1 validator treats the document strictly as data. It does not execute scripts or expressions embedded in JSON. Unsupported features such as characters, imported models, materials beyond the basic parameters, audio, transitions, and complex camera movement are reserved for later versions.
+The v0.1 validator treats the document strictly as data. It does not execute scripts or expressions embedded in JSON. Character assemblies can now be built from parented primitive parts; full skeletal rigs, imported models, richer materials, audio, and transitions remain future work.
 
 ## Multi-shot projects
 
