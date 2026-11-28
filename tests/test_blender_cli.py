@@ -8,6 +8,15 @@ from text_to_cinema.cli import main
 
 
 class CliTests(unittest.TestCase):
+    def test_validate_project_accepts_example(self):
+        self.assertEqual(main(["validate-project", "examples/first_project.json"]), 0)
+
+    def test_render_project_rejects_invalid_project_before_launch(self):
+        with patch("text_to_cinema.cli.subprocess.run") as run:
+            result = main(["render-project", "missing-project.json"])
+        self.assertEqual(result, 1)
+        run.assert_not_called()
+
     def test_validate_accepts_example(self):
         self.assertEqual(main(["validate", "examples/first_scene.json"]), 0)
 
