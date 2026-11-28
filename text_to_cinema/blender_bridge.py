@@ -158,6 +158,8 @@ def animate_object(obj, action: dict, fps: int):
     start_values = action["from"]
     end_values = action["to"]
     if action_type == "rotate":
+        if hasattr(obj, "rotation_mode"):
+            obj.rotation_mode = "XYZ"
         start_values = [math.radians(v) for v in start_values]
         end_values = [math.radians(v) for v in end_values]
     set_vector(obj, property_name, start_values)
