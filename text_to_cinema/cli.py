@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         if not _validate_file(args.file):
             return 1
         project_root = Path(__file__).resolve().parent.parent
-        blender_script = project_root / "blender_bridge" / "build_scene.py"
+        blender_script = Path(__file__).resolve().with_name("blender_bridge.py")
         if not blender_script.is_file():
             print(f"Blender bridge script not found: {blender_script}", file=sys.stderr)
             return 2
