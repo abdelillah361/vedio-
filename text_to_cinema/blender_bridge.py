@@ -161,6 +161,7 @@ def build(document: dict, output_path: Path):
     scene.render.resolution_x = 1920
     scene.render.resolution_y = 1080
     scene.render.resolution_percentage = 100
+    scene.render.image_settings.media_type = "IMAGE"
     scene.render.image_settings.file_format = "PNG"
     try:
         scene.render.engine = "BLENDER_EEVEE_NEXT"
@@ -208,6 +209,7 @@ def main():
     if mode == "render":
         output_file.parent.mkdir(parents=True, exist_ok=True)
         scene.render.filepath = str(output_file.with_suffix(""))
+        scene.render.image_settings.media_type = "VIDEO"
         scene.render.image_settings.file_format = "FFMPEG"
         scene.render.ffmpeg.format = "MPEG4"
         scene.render.ffmpeg.codec = "H264"
