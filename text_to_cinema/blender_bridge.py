@@ -166,8 +166,9 @@ def animate_object(obj, action: dict, fps: int):
     obj.keyframe_insert(data_path=property_name, frame=end_frame)
 
     mode = action["interpolation"]
-    if obj.animation_data and obj.animation_data.action:
-        animation = obj.animation_data.action
+    animation_owner = obj if hasattr(obj, "animation_data") else obj.id_data
+    if animation_owner.animation_data and animation_owner.animation_data.action:
+        animation = animation_owner.animation_data.action
         curve_groups = []
         if hasattr(animation, "fcurves"):
             curve_groups.append(animation.fcurves)
