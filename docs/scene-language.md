@@ -8,15 +8,15 @@ Text-to-Cinema scenes are UTF-8 JSON documents. Version 0.1 is intentionally sma
 |---|---|
 | `version` | Must be the string `"0.1"`. |
 | `scene` | `title`, `duration_seconds`, and integer `fps` (1–120). |
-| `environment` | `background`: RGB values from 0 to 1. |
-| `camera` | Perspective camera position, look-at point, and focal length. |
+| `environment` | `background`: RGB values from 0 to 1; optional `world_strength` from 0 to 10. |
+| `camera` | Perspective camera position, look-at point, focal length, and optional depth of field. |
 | `objects` | Array of uniquely identified primitive objects. |
 | `actions` | Time-bounded transforms targeting existing object IDs. |
 | `lighting` | Area, point, or sun lights. |
 
 ## Object
 
-Each object has `id`, `type: "primitive"`, `shape`, `name`, `position`, `rotation_degrees`, `scale`, and `material`. Optional `parent_id` attaches the object to another object while preserving its initial world transform. Parent links may form nested rigs, but cycles and missing parents are rejected. Supported shapes: `cube`, `sphere`, `cylinder`, `plane`, `cone`, `torus`, and Blender’s `monkey` test mesh. The special action target `camera` can be used for camera movement or rotation; camera scaling is not supported. Scale components must be greater than zero. Material `color` is RGB in the 0–1 range; `metallic` and `roughness` are also in the 0–1 range.
+Each object has `id`, `type: "primitive"`, `shape`, `name`, `position`, `rotation_degrees`, `scale`, and `material`. Optional `parent_id` attaches the object to another object while preserving its initial world transform. Parent links may form nested rigs, but cycles and missing parents are rejected. Supported shapes: `cube`, `sphere`, `cylinder`, `plane`, `cone`, `torus`, and Blender’s `monkey` test mesh. The special action target `camera` can be used for camera movement or rotation; camera scaling is not supported. Optional `depth_of_field` accepts a positive `focus_distance` and optional `f_stop` (0.1–128). Scale components must be greater than zero. Material `color` is RGB in the 0–1 range; `metallic` and `roughness` are also in the 0–1 range. Optional `emission_color` (RGB) and `emission_strength` (0–100) add a self-lit surface.
 
 ## Actions
 
