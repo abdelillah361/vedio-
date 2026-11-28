@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 VECTOR_LENGTH = 3
-OBJECT_SHAPES = {"cube", "sphere", "cylinder", "plane", "cone", "torus", "monkey"}
+OBJECT_SHAPES = {"cube", "sphere", "cylinder", "plane", "cone", "torus", "monkey", "glb"}
 ACTION_TYPES = {"move", "rotate", "scale"}
 INTERPOLATIONS = {"linear", "ease_in", "ease_out", "ease_in_out"}
 LIGHT_TYPES = {"area", "point", "sun"}
@@ -116,8 +116,15 @@ def validate_scene(data: Any) -> list[str]:
             object_ids.add(object_id)
         if obj.get("type") != "primitive":
             errors.append(f"{path}.type: only 'primitive' is supported in v0.1")
-        if obj.get("shape") not in OBJECT_SHAPES:
+        shape = obj.get("shape")
+        if shape not in OBJECT_SHAPES:
             errors.append(f"{path}.shape: must be one of {', '.join(sorted(OBJECT_SHAPES))}")
+        if shape == "glb":
+            asset_path = obj.get("asset_path")
+            if not isinstance(asset_path, str) or not asset_path.strip():
+                errors.append(f"{path}.asset_path: required for glb objects")
+        elif "asset_path" in obj:
+            errors.append(f"{path}.asset_path: only supported for glb objects")
         if not isinstance(obj.get("name"), str) or not obj.get("name", "").strip():
             errors.append(f"{path}.name: must be a non-empty string")
         _vector(obj.get("position"), f"{path}.position", errors)
@@ -234,4 +241,27 @@ def load_and_validate(path: str | Path) -> tuple[Any | None, list[str]]:
         return None, [f"Could not read file: {exc}"]
     except json.JSONDecodeError as exc:
         return None, [f"Invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"]
-    return data, validate_scene(data)
+    errors = validate_scene(data)
+    if isinstance(data, dict) and isinstance(data.get("objects"), list):
+        scene_dir = Path(path).resolve().parent
+        for index, obj in enumerate(data["objects"]):
+            if not isinstance(obj, dict) or obj.get("shape") != "glb":
+                continue
+            asset = obj.get("asset_path")
+            if not isinstance(asset, str) or not asset.strip():
+                continue
+            relative = Path(asset)
+            if relative.is_absolute() or ".." in relative.parts or "\\" in asset:
+                errors.append(f"objects[{index}].asset_path: must be a safe relative path inside the scene directory")
+                continue
+            resolved = (scene_dir / relative).resolve()
+            try:
+                resolved.relative_to(scene_dir)
+            except ValueError:
+                errors.append(f"objects[{index}].asset_path: must stay inside the scene directory")
+                continue
+            if resolved.suffix.lower() != ".glb":
+                errors.append(f"objects[{index}].asset_path: only .glb files are supported")
+            elif not resolved.is_file():
+                errors.append(f"objects[{index}].asset_path: file does not exist: {asset}")
+    return data, errors
