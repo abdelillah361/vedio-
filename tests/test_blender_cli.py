@@ -20,6 +20,31 @@ class CliTests(unittest.TestCase):
     def test_validate_accepts_example(self):
         self.assertEqual(main(["validate", "examples/first_scene.json"]), 0)
 
+    def test_render_project_renders_shots_and_assembles_output(self):
+        import tempfile
+        from pathlib import Path
+
+        rendered = []
+
+        def fake_render(args, mode):
+            Path(args.output).write_bytes(b"fake-mp4")
+            rendered.append((args.file, mode))
+            return 0
+
+        def fake_ffmpeg(command, cwd=None, check=False):
+            Path(command[-1]).write_bytes(b"assembled-mp4")
+            return type("Result", (), {"returncode": 0})()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = str(Path(temp_dir) / "project.mp4")
+            with patch("text_to_cinema.cli._run_blender", side_effect=fake_render) as render:
+                with patch("text_to_cinema.cli.subprocess.run", side_effect=fake_ffmpeg):
+                    result = main(["render-project", "examples/first_project.json", "--output", output])
+        self.assertEqual(result, 0)
+        self.assertEqual(render.call_count, 2)
+        self.assertTrue(Path(output).is_file())
+        self.assertEqual(len(rendered), 2)
+
     def test_build_launches_blender_with_build_mode(self):
         with patch("text_to_cinema.cli.subprocess.run") as run:
             run.return_value.returncode = 0
