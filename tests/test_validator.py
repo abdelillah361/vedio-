@@ -69,6 +69,16 @@ class SceneValidatorTests(unittest.TestCase):
         self.assertTrue(any("focus_distance" in error for error in errors))
         self.assertTrue(any("f_stop" in error for error in errors))
 
+    def test_accepts_camera_tracking_target(self):
+        scene = copy.deepcopy(self.example)
+        scene["camera"]["target_id"] = scene["objects"][0]["id"]
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_missing_camera_tracking_target(self):
+        scene = copy.deepcopy(self.example)
+        scene["camera"]["target_id"] = "missing"
+        self.assertTrue(any("camera.target_id" in error for error in validate_scene(scene)))
+
     def test_accepts_parented_character_parts(self):
         scene = copy.deepcopy(self.example)
         child = copy.deepcopy(scene["objects"][0])
