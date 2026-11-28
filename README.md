@@ -62,6 +62,14 @@ text-to-cinema build examples/first_scene.json --output output/first_scene.blend
 text-to-cinema render examples/first_scene.json --output output/first_scene.mp4
 ```
 
+لإنتاج معاينة صغيرة بدقة 320×180، وهي أسرع على الأجهزة التي لا تملك بطاقة رسومية قوية:
+
+```bash
+text-to-cinema render examples/first_scene.json --preview --output output/preview.mp4
+```
+
+التصيير العادي مضبوط حالياً على 960×540. المعاينة لا تمثل جودة الإنتاج النهائية.
+
 يمكن تحديد مسار Blender عند عدم إضافته إلى PATH:
 
 ```bash
