@@ -121,17 +121,30 @@ def animate_object(obj, action: dict, fps: int):
 
     mode = action["interpolation"]
     if obj.animation_data and obj.animation_data.action:
-        for curve in obj.animation_data.action.fcurves:
-            for key in curve.keyframe_points:
-                if mode == "linear":
-                    key.interpolation = "LINEAR"
-                else:
-                    key.interpolation = "SINE"
-                    key.easing = {
-                        "ease_in": "EASE_IN",
-                        "ease_out": "EASE_OUT",
-                        "ease_in_out": "EASE_IN_OUT",
-                    }[mode]
+        animation = obj.animation_data.action
+        curve_groups = []
+        if hasattr(animation, "fcurves"):
+            curve_groups.append(animation.fcurves)
+        else:
+            # Blender 5.x uses layered Actions and Channelbags.
+            for layer in animation.layers:
+                for strip in layer.strips:
+                    for slot in animation.slots:
+                        channelbag = strip.channelbag(slot)
+                        if channelbag:
+                            curve_groups.append(channelbag.fcurves)
+        for curves in curve_groups:
+            for curve in curves:
+                for key in curve.keyframe_points:
+                    if mode == "linear":
+                        key.interpolation = "LINEAR"
+                    else:
+                        key.interpolation = "SINE"
+                        key.easing = {
+                            "ease_in": "EASE_IN",
+                            "ease_out": "EASE_OUT",
+                            "ease_in_out": "EASE_IN_OUT",
+                        }[mode]
 
 
 def build(document: dict, output_path: Path):
