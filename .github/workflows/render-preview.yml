@@ -55,6 +55,7 @@ jobs:
         run: |
           text-to-cinema build examples/assembled_character.json --output output/assembled_character.blend
           test -s output/assembled_character.blend
+          blender --background output/assembled_character.blend --python tests/verify_armature.py -- output/assembled_character.blend
 
       - name: Render assembled character animation
         run: |
