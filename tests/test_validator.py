@@ -38,6 +38,24 @@ class SceneValidatorTests(unittest.TestCase):
         scene["objects"][0]["material"]["color"] = [1.2, 0, 0]
         self.assertTrue(any("material.color[0]" in error for error in validate_scene(scene)))
 
+    def test_accepts_camera_movement_action(self):
+        scene = copy.deepcopy(self.example)
+        scene["actions"].append({
+            "target": "camera", "type": "move", "start_seconds": 0,
+            "end_seconds": 4, "from": [0, 2.2, 8], "to": [1, 2.2, 7],
+            "interpolation": "ease_in_out",
+        })
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_camera_scale_action(self):
+        scene = copy.deepcopy(self.example)
+        scene["actions"].append({
+            "target": "camera", "type": "scale", "start_seconds": 0,
+            "end_seconds": 4, "from": [1, 1, 1], "to": [2, 2, 2],
+            "interpolation": "linear",
+        })
+        self.assertTrue(any("camera scale" in error for error in validate_scene(scene)))
+
     def test_rejects_action_past_scene_end(self):
         scene = copy.deepcopy(self.example)
         scene["actions"][0]["end_seconds"] = 9
