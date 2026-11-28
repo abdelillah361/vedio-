@@ -74,6 +74,7 @@ class SceneValidatorTests(unittest.TestCase):
             "id": "rig", "name": "Rig",
             "bones": [{"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]}]
         }]
+        scene["objects"][1]["parent_id"] = scene["objects"][0]["id"]
         scene["objects"][1]["attach_to"] = "rig.root"
         self.assertTrue(any("cannot be combined" in error for error in validate_scene(scene)))
 
