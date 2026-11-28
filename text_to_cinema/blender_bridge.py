@@ -158,8 +158,10 @@ def build(document: dict, output_path: Path):
     scene.render.fps = fps
     scene.frame_start = 1
     scene.frame_end = max(1, round(duration * fps))
-    scene.render.resolution_x = 1920
-    scene.render.resolution_y = 1080
+    # Conservative default for CPU-friendly previews; the render profile can be
+    # expanded later through explicit scene settings.
+    scene.render.resolution_x = 960
+    scene.render.resolution_y = 540
     scene.render.resolution_percentage = 100
     scene.render.image_settings.media_type = "IMAGE"
     scene.render.image_settings.file_format = "PNG"
@@ -216,6 +218,15 @@ def main():
         scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
         scene.render.ffmpeg.ffmpeg_preset = "GOOD"
         bpy.ops.render.render(animation=True)
+        # Blender's animation renderer appends the frame range to the output
+        # basename. Normalize it to the exact filename requested by the CLI.
+        generated = Path(
+            f"{scene.render.filepath}{scene.frame_start:04d}-{scene.frame_end:04d}.mp4"
+        )
+        if generated.is_file() and generated != output_file:
+            generated.replace(output_file)
+        if not output_file.is_file() or output_file.stat().st_size == 0:
+            raise RuntimeError(f"Blender did not create a non-empty MP4: {output_file}")
         print(f"TEXT_TO_CINEMA_RENDER_OK: {output_file}")
     else:
         print(f"TEXT_TO_CINEMA_BUILD_OK: {output_file}")
