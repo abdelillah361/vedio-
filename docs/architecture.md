@@ -1,7 +1,7 @@
 # Text-to-Cinema — Architecture (v0.1)
 
 ## Goal
-Build an open-source pipeline that turns a structured scene description into a Blender scene and, later, an edited video. The first milestone is a reliable, testable scene-language validator—not a complete text-to-video generator.
+Build an open-source pipeline that turns a structured scene description into a Blender scene and, later, an edited video. The current milestone is a reliable structured-scene pipeline: validation, Blender scene construction, object and camera animation, and MP4 rendering. It is not yet a complete text-to-video generator.
 
 ## Cost constraint
 The core project must not require a paid AI API. Users may create JSON manually or use any external AI they choose. The engine consumes JSON and validates it deterministically.
@@ -17,8 +17,18 @@ The core project must not require a paid AI API. Users may create JSON manually 
 ## Development order
 - v0.1: JSON contract, validator, example, tests, command-line interface.
 - v0.2: basic scene builder with primitive objects and camera.
-- v0.3: Blender integration and a first rendered shot.
-- Later: reusable assets/motions, timeline, audio, and final export.
+- v0.3: Blender integration, primitive geometry, object/camera animation, and MP4 export.
+- v0.4: reusable imported assets, richer materials, and environment building.
+- v0.5: shot sequences, camera rigs, transitions, and timeline composition.
+- v0.6: character rigs, reusable motion clips, and animation retargeting.
+- v0.7: audio, sound design, captions, and final video assembly.
+- Later: optional local AI adapters; the core renderer remains usable without paid APIs.
+
+## Current scene capabilities
+- Primitive meshes: cube, sphere, cylinder, plane, cone, torus, and Blender monkey test mesh.
+- Object transform animation: move, rotate, scale.
+- Camera transform animation: move and rotate via the special `camera` target.
+- Blender rendering to H.264 MP4, with a low-resolution preview mode.
 
 ## Principles
 - Keep the scene format readable and editable.
