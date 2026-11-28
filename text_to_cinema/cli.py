@@ -35,15 +35,19 @@ def main(argv: list[str] | None = None) -> int:
     build_parser.add_argument("--blender", default="blender", help="Blender executable path")
     build_parser.add_argument("--output", default="output/scene.blend", help="output .blend path")
 
+    render_parser = subparsers.add_parser("render", help="render a scene to an MP4 video")
+    render_parser.add_argument("file", help="path to the scene JSON file")
+    render_parser.add_argument("--blender", default="blender", help="Blender executable path")
+    render_parser.add_argument("--output", default="output/scene.mp4", help="output MP4 path")
+
     args = parser.parse_args(argv)
 
     if args.command == "validate":
         return 0 if _validate_file(args.file) else 1
 
-    if args.command == "build":
+    if args.command in {"build", "render"}:
         if not _validate_file(args.file):
             return 1
-        project_root = Path(__file__).resolve().parent.parent
         blender_script = Path(__file__).resolve().with_name("blender_bridge.py")
         if not blender_script.is_file():
             print(f"Blender bridge script not found: {blender_script}", file=sys.stderr)
@@ -51,9 +55,10 @@ def main(argv: list[str] | None = None) -> int:
         scene_path = Path(args.file).resolve()
         output_path = Path(args.output).resolve()
         output_path.parent.mkdir(parents=True, exist_ok=True)
+        mode = "render" if args.command == "render" else "build"
         command = [
             args.blender, "--background", "--python", str(blender_script),
-            "--", str(scene_path), str(output_path),
+            "--", str(scene_path), str(output_path), mode,
         ]
         print("Launching Blender scene builder...")
         try:
@@ -68,7 +73,10 @@ def main(argv: list[str] | None = None) -> int:
         if completed.returncode != 0:
             print(f"Blender failed with exit code {completed.returncode}", file=sys.stderr)
             return completed.returncode or 2
-        print(f"Blender scene saved: {output_path}")
+        if mode == "render":
+            print(f"Video rendered: {output_path}")
+        else:
+            print(f"Blender scene saved: {output_path}")
         return 0
 
     return 2
