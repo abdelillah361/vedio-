@@ -86,7 +86,7 @@
         "metallic": 0,
         "roughness": 0.65
       },
-      "parent_id": "torso"
+      "attach_to": "humanoid.head"
     },
     {
       "id": "left_arm",
@@ -117,7 +117,7 @@
         "metallic": 0,
         "roughness": 0.65
       },
-      "parent_id": "torso"
+      "attach_to": "humanoid.left_upper_arm"
     },
     {
       "id": "right_arm",
@@ -148,7 +148,7 @@
         "metallic": 0,
         "roughness": 0.65
       },
-      "parent_id": "torso"
+      "attach_to": "humanoid.right_upper_arm"
     },
     {
       "id": "left_leg",
@@ -179,7 +179,7 @@
         "metallic": 0,
         "roughness": 0.65
       },
-      "parent_id": "torso"
+      "attach_to": "humanoid.left_thigh"
     },
     {
       "id": "right_leg",
@@ -210,7 +210,7 @@
         "metallic": 0,
         "roughness": 0.65
       },
-      "parent_id": "torso"
+      "attach_to": "humanoid.right_thigh"
     },
     {
       "id": "floor",
@@ -417,7 +417,8 @@
           ],
           "parent_id": "root"
         }
-      ]
+      ],
+      "parent_id": "torso"
     }
   ]
 }
