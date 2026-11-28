@@ -28,6 +28,45 @@ class SceneValidatorTests(unittest.TestCase):
             scene["objects"].append(obj)
         self.assertEqual(validate_scene(scene), [])
 
+    def test_accepts_generic_armature_and_bone_rotation(self):
+        scene = copy.deepcopy(self.example)
+        scene["armatures"] = [{
+            "id": "creature_rig", "name": "Creature Rig",
+            "bones": [
+                {"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]},
+                {"id": "front_leg", "head": [0, 1, 0], "tail": [0.5, 0.5, 0], "parent_id": "root"}
+            ]
+        }]
+        scene["actions"].append({
+            "target": "creature_rig.front_leg", "type": "rotate",
+            "start_seconds": 0, "end_seconds": 2, "from": [0, 0, 0],
+            "to": [0, 0, 35], "interpolation": "ease_in_out"
+        })
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_invalid_armature_bone_parent_and_zero_length(self):
+        scene = copy.deepcopy(self.example)
+        scene["armatures"] = [{
+            "id": "rig", "name": "Rig",
+            "bones": [{"id": "root", "head": [0, 0, 0], "tail": [0, 0, 0], "parent_id": "missing"}]
+        }]
+        errors = validate_scene(scene)
+        self.assertTrue(any("must not be identical" in error for error in errors))
+        self.assertTrue(any("does not exist" in error for error in errors))
+
+    def test_rejects_non_rotation_bone_action(self):
+        scene = copy.deepcopy(self.example)
+        scene["armatures"] = [{
+            "id": "rig", "name": "Rig",
+            "bones": [{"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]}]
+        }]
+        scene["actions"].append({
+            "target": "rig.root", "type": "move", "start_seconds": 0,
+            "end_seconds": 1, "from": [0, 0, 0], "to": [1, 0, 0],
+            "interpolation": "linear"
+        })
+        self.assertTrue(any("rotate only" in error for error in validate_scene(scene)))
+
     def test_rejects_wrong_version(self):
         scene = copy.deepcopy(self.example)
         scene["version"] = "9.0"
