@@ -1,0 +1,31 @@
+# Scene Language v0.1
+
+Text-to-Cinema scenes are UTF-8 JSON documents. Version 0.1 is intentionally small: it describes a scene, a perspective camera, primitive objects, simple transform actions, and lights.
+
+## Top-level fields
+
+| Field | Meaning |
+|---|---|
+| `version` | Must be the string `"0.1"`. |
+| `scene` | `title`, `duration_seconds`, and integer `fps` (1–120). |
+| `environment` | `background`: RGB values from 0 to 1. |
+| `camera` | Perspective camera position, look-at point, and focal length. |
+| `objects` | Array of uniquely identified primitive objects. |
+| `actions` | Time-bounded transforms targeting existing object IDs. |
+| `lighting` | Area, point, or sun lights. |
+
+## Object
+
+Each object has `id`, `type: "primitive"`, `shape`, `name`, `position`, `rotation_degrees`, `scale`, and `material`. Supported shapes: `cube`, `sphere`, `cylinder`, and `plane`. Scale components must be greater than zero. Material `color` is RGB in the 0–1 range; `metallic` and `roughness` are also in the 0–1 range.
+
+## Actions
+
+An action has `target`, `type` (`move`, `rotate`, or `scale`), `start_seconds`, `end_seconds`, `from`, `to`, and `interpolation`. End time must be greater than start time and cannot exceed scene duration. Supported interpolation names are `linear`, `ease_in`, `ease_out`, and `ease_in_out`.
+
+## Lighting
+
+A light has `type` (`area`, `point`, or `sun`), `position`, `color`, and positive `energy`. Optional fields are `target` (a 3D vector) and `size` (positive number).
+
+## Safety and scope
+
+The v0.1 validator treats the document strictly as data. It does not execute scripts or expressions embedded in JSON. Unsupported features such as characters, imported models, materials beyond the basic parameters, audio, transitions, and complex camera movement are reserved for later versions.
