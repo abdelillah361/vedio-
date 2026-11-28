@@ -69,7 +69,7 @@ text-to-cinema render examples/first_scene.json --output output/first_scene.mp4
 text-to-cinema render examples/camera_move_scene.json --preview --output output/preview.mp4
 ```
 
-المشهد القصير `examples/preview_scene.json` مدته ثانية واحدة ومعدل عرضه 8 إطارات/ثانية لتجربة سريعة. التصيير العادي مضبوط حالياً على 960×540. المعاينة لا تمثل جودة الإنتاج النهائية.
+المشهد القصير `examples/preview_scene.json` مدته ثانية واحدة ومعدل عرضه 8 إطارات/ثانية لتجربة سريعة. التصيير العادي مضبوط حالياً على 960×540 باستخدام Cycles على CPU (64 عينة)، والمعاينة تستخدم 32 عينة لتقليل التشويش. المعاينة لا تمثل جودة الإنتاج النهائية.
 
 يمكن تحديد مسار Blender عند عدم إضافته إلى PATH:
 
@@ -77,7 +77,7 @@ text-to-cinema render examples/camera_move_scene.json --preview --output output/
 text-to-cinema render examples/first_scene.json --blender /path/to/blender --output output/first_scene.mp4
 ```
 
-أثناء التصيير، يحفظ المحرك أيضاً ملف مشهد Blender بجانب ملف الفيديو. قد يستغرق التصيير وقتاً بحسب الجهاز وإعدادات Blender.
+أثناء التصيير، يحفظ المحرك أيضاً ملف مشهد Blender بجانب ملف الفيديو. يتطلب مسار التصدير وجود Blender وFFmpeg في PATH. قد يستغرق التصيير وقتاً بحسب الجهاز وإعدادات Blender.
 
 ## الملفات الأساسية
 
