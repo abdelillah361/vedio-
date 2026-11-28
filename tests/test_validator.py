@@ -94,6 +94,7 @@ class SceneValidatorTests(unittest.TestCase):
             model["shape"] = "glb"
             model["asset_path"] = "model.glb"
             scene["objects"] = [model]
+            scene["actions"] = []
             scene_path = root / "scene.json"
             scene_path.write_text(json.dumps(scene), encoding="utf-8")
             _, errors = load_and_validate(scene_path)
@@ -112,6 +113,7 @@ class SceneValidatorTests(unittest.TestCase):
             model["shape"] = "glb"
             model["asset_path"] = "../outside.glb"
             scene["objects"] = [model]
+            scene["actions"] = []
             scene_path = Path(temp_dir) / "scene.json"
             scene_path.write_text(json.dumps(scene), encoding="utf-8")
             _, errors = load_and_validate(scene_path)
