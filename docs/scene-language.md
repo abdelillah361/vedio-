@@ -16,7 +16,7 @@ Text-to-Cinema scenes are UTF-8 JSON documents. Version 0.1 is intentionally sma
 
 ## Object
 
-Each object has `id`, `type: "primitive"`, `shape`, `name`, `position`, `rotation_degrees`, `scale`, and `material`. Supported shapes: `cube`, `sphere`, `cylinder`, and `plane`. Scale components must be greater than zero. Material `color` is RGB in the 0–1 range; `metallic` and `roughness` are also in the 0–1 range.
+Each object has `id`, `type: "primitive"`, `shape`, `name`, `position`, `rotation_degrees`, `scale`, and `material`. Supported shapes: `cube`, `sphere`, `cylinder`, `plane`, `cone`, `torus`, and Blender’s `monkey` test mesh. The special action target `camera` can be used for camera movement or rotation; camera scaling is not supported. Scale components must be greater than zero. Material `color` is RGB in the 0–1 range; `metallic` and `roughness` are also in the 0–1 range.
 
 ## Actions
 
