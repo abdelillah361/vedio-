@@ -101,7 +101,7 @@
       "rotation_degrees": [
         0,
         0,
-        -18
+        72
       ],
       "scale": [
         0.16,
@@ -132,7 +132,7 @@
       "rotation_degrees": [
         0,
         0,
-        18
+        -72
       ],
       "scale": [
         0.16,
@@ -223,7 +223,7 @@
         0
       ],
       "rotation_degrees": [
-        0,
+        90,
         0,
         0
       ],
