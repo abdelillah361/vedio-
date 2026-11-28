@@ -36,7 +36,7 @@ jobs:
       - name: Render low-resolution MP4 preview
         run: |
           blender --version
-          text-to-cinema render examples/first_scene.json --preview --output output/first_scene_preview.mp4
+          text-to-cinema render examples/preview_scene.json --preview --output output/first_scene_preview.mp4
 
       - name: Verify generated video
         run: |
