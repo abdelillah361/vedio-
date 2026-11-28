@@ -90,7 +90,7 @@ def _run_project(args) -> int:
 
         concat_file = temp_dir / "concat.txt"
         concat_file.write_text(
-            "".join(f"file '{path.name}'\\n" for path in rendered_files),
+            "".join(f"file '{path.name}'\n" for path in rendered_files),
             encoding="utf-8",
         )
         command = [
