@@ -1,17 +1,7 @@
 """Create a tiny GLB asset for the headless Blender integration test."""
 from pathlib import Path
-import subprocess
 import sys
 import bpy
-
-# Debian-packaged Blender may ship its own Python without NumPy, while the
-# bundled glTF exporter requires it. Install into Blender's own interpreter.
-try:
-    import numpy  # noqa: F401
-except ImportError:
-    blender_python = bpy.app.binary_path_python
-    subprocess.check_call([blender_python, "-m", "ensurepip", "--upgrade"])
-    subprocess.check_call([blender_python, "-m", "pip", "install", "numpy"])
 
 
 def main():
