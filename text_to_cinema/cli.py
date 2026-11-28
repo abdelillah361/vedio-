@@ -39,6 +39,10 @@ def main(argv: list[str] | None = None) -> int:
     render_parser.add_argument("file", help="path to the scene JSON file")
     render_parser.add_argument("--blender", default="blender", help="Blender executable path")
     render_parser.add_argument("--output", default="output/scene.mp4", help="output MP4 path")
+    render_parser.add_argument(
+        "--preview", action="store_true",
+        help="render a small 320x180 preview faster on CPU-only machines",
+    )
 
     args = parser.parse_args(argv)
 
@@ -55,7 +59,11 @@ def main(argv: list[str] | None = None) -> int:
         scene_path = Path(args.file).resolve()
         output_path = Path(args.output).resolve()
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        mode = "render" if args.command == "render" else "build"
+        mode = (
+            "render-preview" if args.command == "render" and args.preview
+            else "render" if args.command == "render"
+            else "build"
+        )
         command = [
             args.blender, "--background", "--python-exit-code", "1",
             "--python", str(blender_script),
@@ -74,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         if completed.returncode != 0:
             print(f"Blender failed with exit code {completed.returncode}", file=sys.stderr)
             return completed.returncode or 2
-        if mode == "render":
+        if mode in {"render", "render-preview"}:
             if not output_path.is_file() or output_path.stat().st_size == 0:
                 print(f"Blender exited without creating the requested video: {output_path}", file=sys.stderr)
                 return 2
