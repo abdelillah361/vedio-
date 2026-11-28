@@ -18,6 +18,16 @@ class SceneValidatorTests(unittest.TestCase):
     def test_example_is_valid(self):
         self.assertEqual(validate_scene(self.example), [])
 
+    def test_accepts_extended_geometry_shapes(self):
+        scene = copy.deepcopy(self.example)
+        for shape in ("cone", "torus", "monkey"):
+            obj = copy.deepcopy(scene["objects"][0])
+            obj["id"] = shape
+            obj["name"] = shape.title()
+            obj["shape"] = shape
+            scene["objects"].append(obj)
+        self.assertEqual(validate_scene(scene), [])
+
     def test_rejects_wrong_version(self):
         scene = copy.deepcopy(self.example)
         scene["version"] = "9.0"
