@@ -7,6 +7,7 @@ on:
     paths:
       - "text_to_cinema/**"
       - "examples/**"
+      - "tests/**"
       - ".github/workflows/render-preview.yml"
 
 permissions:
@@ -37,6 +38,14 @@ jobs:
         run: |
           blender --version
           text-to-cinema render examples/preview_scene.json --preview --output output/first_scene_preview.mp4
+
+      - name: Test local GLB model import
+        run: |
+          blender --background --python tests/create_test_glb.py -- tests/fixtures/test_asset.glb
+          text-to-cinema validate tests/fixtures/glb_import_scene.json
+          text-to-cinema render tests/fixtures/glb_import_scene.json --preview --output output/glb_import_preview.mp4
+          test -s output/glb_import_preview.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/glb_import_preview.mp4
 
       - name: Build assembled character scene
         run: |
