@@ -13,7 +13,7 @@ from typing import Any
 from .validator import load_and_validate
 
 
-def validate_project(data: Any, project_dir: Path) -> tuple[list[tuple[str, Path]], list[str]]:
+def validate_project(data: Any, project_dir: Path) -> tuple[list[tuple[str, Path, str, float]], list[str]]:
     errors: list[str] = []
     if not isinstance(data, dict):
         return [], ["$: project must be a JSON object"]
@@ -27,7 +27,7 @@ def validate_project(data: Any, project_dir: Path) -> tuple[list[tuple[str, Path
         errors.append("shots: must be a non-empty array")
         return [], errors
 
-    resolved: list[tuple[str, Path]] = []
+    resolved: list[tuple[str, Path, str, float]] = []
     seen_ids: set[str] = set()
     expected_fps: int | None = None
     for index, shot in enumerate(shots):
@@ -63,8 +63,15 @@ def validate_project(data: Any, project_dir: Path) -> tuple[list[tuple[str, Path
             errors.append(f"{prefix}.scene: file does not exist: {scene_ref}")
             continue
         transition = shot.get("transition", "cut")
-        if transition != "cut":
-            errors.append(f"{prefix}.transition: only 'cut' is supported in project v0.1")
+        if transition not in {"cut", "fade"}:
+            errors.append(f"{prefix}.transition: must be 'cut' or 'fade'")
+        transition_duration = shot.get("transition_duration", 0.5 if transition == "fade" else 0.0)
+        if transition == "fade":
+            if not isinstance(transition_duration, (int, float)) or isinstance(transition_duration, bool) or not 0.1 <= transition_duration <= 3.0:
+                errors.append(f"{prefix}.transition_duration: fade duration must be between 0.1 and 3 seconds")
+                transition_duration = 0.5
+        elif "transition_duration" in shot:
+            errors.append(f"{prefix}.transition_duration: only valid when transition is 'fade'")
         scene_data, scene_errors = load_and_validate(scene_path)
         if scene_errors:
             errors.extend(f"{prefix}.scene: {error}" for error in scene_errors)
@@ -74,11 +81,11 @@ def validate_project(data: Any, project_dir: Path) -> tuple[list[tuple[str, Path
                 expected_fps = fps
             elif fps != expected_fps:
                 errors.append(f"{prefix}.scene: all shots must use the same fps")
-        resolved.append((shot_id if isinstance(shot_id, str) else f"shot_{index}", scene_path))
+        resolved.append((shot_id if isinstance(shot_id, str) else f"shot_{index}", scene_path, transition, float(transition_duration)))
     return resolved, errors
 
 
-def load_and_validate_project(path: str | Path) -> tuple[Any | None, list[tuple[str, Path]], list[str]]:
+def load_and_validate_project(path: str | Path) -> tuple[Any | None, list[tuple[str, Path, str, float]], list[str]]:
     project_path = Path(path).resolve()
     try:
         with project_path.open("r", encoding="utf-8") as handle:
