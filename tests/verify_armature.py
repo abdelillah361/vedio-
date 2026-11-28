@@ -29,8 +29,20 @@ else:
                     paths.extend(curve.data_path for curve in bag.fcurves)
 expected_path = 'pose.bones["left_upper_arm"].rotation_euler'
 assert expected_path in paths, f"Missing bone rotation curves: {paths}"
+# Confirm the character geometry is rigidly attached to the intended moving bones.
+left_arm = next(obj for obj in bpy.data.objects if obj.get("text_to_cinema_id") == "left_arm")
+assert left_arm.parent == rig, "Left arm mesh must be parented to the humanoid rig"
+assert left_arm.parent_type == "BONE" and left_arm.parent_bone == "left_upper_arm", "Left arm must follow left_upper_arm"
+scene = bpy.context.scene
+scene.frame_set(scene.frame_start)
+bpy.context.view_layer.update()
+start_matrix = left_arm.matrix_world.copy()
+scene.frame_set(scene.frame_end)
+bpy.context.view_layer.update()
+end_matrix = left_arm.matrix_world.copy()
+assert (end_matrix.translation - start_matrix.translation).length > 0.05, "Attached arm did not move with the animated bone"
 # A marker makes Blender-side assertion failures fail the surrounding shell step,
 # because Blender may otherwise return exit code 0 after a Python exception.
 marker = scene_path.with_name("armature_verified.ok")
-marker.write_text("7 bones; left_upper_arm XYZ rotation keyframes verified\\n", encoding="utf-8")
-print("TEXT_TO_CINEMA_ARMATURE_OK: 7 bones and animated left_upper_arm")
+marker.write_text("7 bones; left_upper_arm rotation and rigid mesh attachment verified\\n", encoding="utf-8")
+print("TEXT_TO_CINEMA_ARMATURE_OK: 7 bones, animated left_upper_arm, attached mesh follows bone")
