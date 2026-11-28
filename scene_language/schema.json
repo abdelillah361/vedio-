@@ -45,6 +45,7 @@
           "type": {"const": "primitive"},
           "shape": {"enum": ["cube", "sphere", "cylinder", "plane", "cone", "torus", "monkey"]},
           "name": {"type": "string", "minLength": 1},
+          "parent_id": {"type": "string", "minLength": 1},
           "position": {"$ref": "#/$defs/vector"},
           "rotation_degrees": {"$ref": "#/$defs/vector"},
           "scale": {"$ref": "#/$defs/positiveVector"},
