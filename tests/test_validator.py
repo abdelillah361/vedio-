@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-from text_to_cinema.validator import validate_scene
+from text_to_cinema.validator import load_and_validate, validate_scene
 
 
 EXAMPLE_PATH = Path(__file__).parents[1] / "examples" / "first_scene.json"
@@ -78,6 +78,44 @@ class SceneValidatorTests(unittest.TestCase):
         scene = copy.deepcopy(self.example)
         scene["camera"]["target_id"] = "missing"
         self.assertTrue(any("camera.target_id" in error for error in validate_scene(scene)))
+
+    def test_load_accepts_existing_local_glb_asset(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "model.glb").write_bytes(b"test asset placeholder")
+            scene = copy.deepcopy(self.example)
+            model = copy.deepcopy(scene["objects"][0])
+            model["id"] = "imported_model"
+            model["name"] = "Imported Model"
+            model["shape"] = "glb"
+            model["asset_path"] = "model.glb"
+            scene["objects"] = [model]
+            scene_path = root / "scene.json"
+            scene_path.write_text(json.dumps(scene), encoding="utf-8")
+            _, errors = load_and_validate(scene_path)
+        self.assertEqual(errors, [])
+
+    def test_load_rejects_glb_path_traversal(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            scene = copy.deepcopy(self.example)
+            model = copy.deepcopy(scene["objects"][0])
+            model["id"] = "imported_model"
+            model["name"] = "Imported Model"
+            model["shape"] = "glb"
+            model["asset_path"] = "../outside.glb"
+            scene["objects"] = [model]
+            scene_path = Path(temp_dir) / "scene.json"
+            scene_path.write_text(json.dumps(scene), encoding="utf-8")
+            _, errors = load_and_validate(scene_path)
+        self.assertTrue(any("safe relative path" in error for error in errors))
 
     def test_accepts_parented_character_parts(self):
         scene = copy.deepcopy(self.example)
