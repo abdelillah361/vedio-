@@ -271,6 +271,26 @@ def build(document: dict, output_path: Path, *, preview: bool = False, asset_dir
     armatures_by_id = {}
     for rig_spec in document.get("armatures", []):
         armatures_by_id[rig_spec["id"]] = create_armature(rig_spec)
+    # Parent rigs to scene objects when requested, preserving their world transform.
+    for rig_spec in document.get("armatures", []):
+        parent_id = rig_spec.get("parent_id")
+        if parent_id:
+            rig = armatures_by_id[rig_spec["id"]]
+            world_matrix = rig.matrix_world.copy()
+            rig.parent = objects_by_id[parent_id]
+            rig.matrix_world = world_matrix
+    # Rigid bone attachments preserve the object's initial world transform.
+    for object_spec in document["objects"]:
+        target = object_spec.get("attach_to")
+        if target:
+            rig_id, bone_id = target.split(".", 1)
+            obj = objects_by_id[object_spec["id"]]
+            rig = armatures_by_id[rig_id]
+            world_matrix = obj.matrix_world.copy()
+            obj.parent = rig
+            obj.parent_type = "BONE"
+            obj.parent_bone = bone_id
+            obj.matrix_world = world_matrix
     camera_target_id = document["camera"].get("target_id")
     if camera_target_id:
         tracking = camera.constraints.new(type="TRACK_TO")
