@@ -4,12 +4,12 @@
   "shots": [
     {
       "id": "opening",
-      "scene": "first_scene.json",
+      "scene": "preview_scene.json",
       "transition": "cut"
     },
     {
       "id": "camera-move",
-      "scene": "camera_move_scene.json",
+      "scene": "preview_camera_scene.json",
       "transition": "cut"
     }
   ]
