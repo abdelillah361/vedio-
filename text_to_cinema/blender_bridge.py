@@ -217,6 +217,12 @@ def build(document: dict, output_path: Path, *, preview: bool = False):
             parent = objects_by_id[parent_id]
             child.parent = parent
             child.matrix_parent_inverse = parent.matrix_world.inverted()
+    camera_target_id = document["camera"].get("target_id")
+    if camera_target_id:
+        tracking = camera.constraints.new(type="TRACK_TO")
+        tracking.target = objects_by_id[camera_target_id]
+        tracking.track_axis = "TRACK_NEGATIVE_Z"
+        tracking.up_axis = "UP_Y"
     for index, spec in enumerate(document["lighting"], start=1):
         create_light(index, spec)
     for action in document["actions"]:
