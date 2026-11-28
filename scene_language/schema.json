@@ -4,34 +4,102 @@
   "title": "Text-to-Cinema Scene v0.1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "scene", "environment", "camera", "objects", "actions", "lighting"],
+  "required": [
+    "version",
+    "scene",
+    "environment",
+    "camera",
+    "objects",
+    "actions",
+    "lighting"
+  ],
   "properties": {
-    "version": {"const": "0.1"},
+    "version": {
+      "const": "0.1"
+    },
     "scene": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title", "duration_seconds", "fps"],
+      "required": [
+        "title",
+        "duration_seconds",
+        "fps"
+      ],
       "properties": {
-        "title": {"type": "string", "minLength": 1},
-        "duration_seconds": {"type": "number", "exclusiveMinimum": 0},
-        "fps": {"type": "integer", "minimum": 1, "maximum": 120}
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "duration_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        }
       }
     },
     "environment": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["background"],
-      "properties": {"background": {"$ref": "#/$defs/color"}}
+      "required": [
+        "background"
+      ],
+      "properties": {
+        "background": {
+          "$ref": "#/$defs/color"
+        },
+        "world_strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
     },
     "camera": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "position", "look_at", "focal_length_mm"],
+      "required": [
+        "type",
+        "position",
+        "look_at",
+        "focal_length_mm"
+      ],
       "properties": {
-        "type": {"const": "perspective"},
-        "position": {"$ref": "#/$defs/vector"},
-        "look_at": {"$ref": "#/$defs/vector"},
-        "focal_length_mm": {"type": "number", "minimum": 1, "maximum": 300}
+        "type": {
+          "const": "perspective"
+        },
+        "position": {
+          "$ref": "#/$defs/vector"
+        },
+        "look_at": {
+          "$ref": "#/$defs/vector"
+        },
+        "focal_length_mm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "depth_of_field": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "focus_distance"
+          ],
+          "properties": {
+            "focus_distance": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "f_stop": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 128
+            }
+          }
+        }
       }
     },
     "objects": {
@@ -39,24 +107,78 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "type", "shape", "name", "position", "rotation_degrees", "scale", "material"],
+        "required": [
+          "id",
+          "type",
+          "shape",
+          "name",
+          "position",
+          "rotation_degrees",
+          "scale",
+          "material"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "type": {"const": "primitive"},
-          "shape": {"enum": ["cube", "sphere", "cylinder", "plane", "cone", "torus", "monkey"]},
-          "name": {"type": "string", "minLength": 1},
-          "parent_id": {"type": "string", "minLength": 1},
-          "position": {"$ref": "#/$defs/vector"},
-          "rotation_degrees": {"$ref": "#/$defs/vector"},
-          "scale": {"$ref": "#/$defs/positiveVector"},
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "const": "primitive"
+          },
+          "shape": {
+            "enum": [
+              "cube",
+              "sphere",
+              "cylinder",
+              "plane",
+              "cone",
+              "torus",
+              "monkey"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parent_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "position": {
+            "$ref": "#/$defs/vector"
+          },
+          "rotation_degrees": {
+            "$ref": "#/$defs/vector"
+          },
+          "scale": {
+            "$ref": "#/$defs/positiveVector"
+          },
           "material": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["color", "metallic", "roughness"],
+            "required": [
+              "color",
+              "metallic",
+              "roughness"
+            ],
             "properties": {
-              "color": {"$ref": "#/$defs/color"},
-              "metallic": {"$ref": "#/$defs/unit"},
-              "roughness": {"$ref": "#/$defs/unit"}
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "metallic": {
+                "$ref": "#/$defs/unit"
+              },
+              "roughness": {
+                "$ref": "#/$defs/unit"
+              },
+              "emission_color": {
+                "$ref": "#/$defs/color"
+              },
+              "emission_strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
             }
           }
         }
@@ -67,15 +189,49 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["target", "type", "start_seconds", "end_seconds", "from", "to", "interpolation"],
+        "required": [
+          "target",
+          "type",
+          "start_seconds",
+          "end_seconds",
+          "from",
+          "to",
+          "interpolation"
+        ],
         "properties": {
-          "target": {"type": "string", "minLength": 1},
-          "type": {"enum": ["move", "rotate", "scale"]},
-          "start_seconds": {"type": "number", "minimum": 0},
-          "end_seconds": {"type": "number", "exclusiveMinimum": 0},
-          "from": {"$ref": "#/$defs/vector"},
-          "to": {"$ref": "#/$defs/vector"},
-          "interpolation": {"enum": ["linear", "ease_in", "ease_out", "ease_in_out"]}
+          "target": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "move",
+              "rotate",
+              "scale"
+            ]
+          },
+          "start_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "end_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "from": {
+            "$ref": "#/$defs/vector"
+          },
+          "to": {
+            "$ref": "#/$defs/vector"
+          },
+          "interpolation": {
+            "enum": [
+              "linear",
+              "ease_in",
+              "ease_out",
+              "ease_in_out"
+            ]
+          }
         }
       }
     },
@@ -84,14 +240,37 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["type", "position", "color", "energy"],
+        "required": [
+          "type",
+          "position",
+          "color",
+          "energy"
+        ],
         "properties": {
-          "type": {"enum": ["area", "point", "sun"]},
-          "position": {"$ref": "#/$defs/vector"},
-          "target": {"$ref": "#/$defs/vector"},
-          "color": {"$ref": "#/$defs/color"},
-          "energy": {"type": "number", "exclusiveMinimum": 0},
-          "size": {"type": "number", "exclusiveMinimum": 0}
+          "type": {
+            "enum": [
+              "area",
+              "point",
+              "sun"
+            ]
+          },
+          "position": {
+            "$ref": "#/$defs/vector"
+          },
+          "target": {
+            "$ref": "#/$defs/vector"
+          },
+          "color": {
+            "$ref": "#/$defs/color"
+          },
+          "energy": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "size": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
         }
       }
     }
@@ -99,7 +278,17 @@
   "$defs": {
     "vector": {
       "type": "array",
-      "prefixItems": [{"type": "number"}, {"type": "number"}, {"type": "number"}],
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
       "items": false,
       "minItems": 3,
       "maxItems": 3
@@ -107,21 +296,46 @@
     "positiveVector": {
       "type": "array",
       "prefixItems": [
-        {"type": "number", "exclusiveMinimum": 0},
-        {"type": "number", "exclusiveMinimum": 0},
-        {"type": "number", "exclusiveMinimum": 0}
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       ],
       "items": false,
       "minItems": 3,
       "maxItems": 3
     },
-    "unit": {"type": "number", "minimum": 0, "maximum": 1},
+    "unit": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
     "color": {
       "type": "array",
       "prefixItems": [
-        {"type": "number", "minimum": 0, "maximum": 1},
-        {"type": "number", "minimum": 0, "maximum": 1},
-        {"type": "number", "minimum": 0, "maximum": 1}
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
       ],
       "items": false,
       "minItems": 3,
