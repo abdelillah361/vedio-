@@ -147,7 +147,7 @@ def animate_object(obj, action: dict, fps: int):
                         }[mode]
 
 
-def build(document: dict, output_path: Path):
+def build(document: dict, output_path: Path, *, preview: bool = False):
     scene = bpy.context.scene
     # Start from a clean scene so repeated builds are deterministic.
     bpy.ops.object.select_all(action="SELECT")
@@ -158,10 +158,9 @@ def build(document: dict, output_path: Path):
     scene.render.fps = fps
     scene.frame_start = 1
     scene.frame_end = max(1, round(duration * fps))
-    # Conservative default for CPU-friendly previews; the render profile can be
-    # expanded later through explicit scene settings.
-    scene.render.resolution_x = 960
-    scene.render.resolution_y = 540
+    # Preview mode is intentionally small for CPU-only environments.
+    scene.render.resolution_x = 320 if preview else 960
+    scene.render.resolution_y = 180 if preview else 540
     scene.render.resolution_percentage = 100
     scene.render.image_settings.media_type = "IMAGE"
     scene.render.image_settings.file_format = "PNG"
@@ -203,12 +202,17 @@ def main():
         raise SystemExit("Usage: blender_bridge.py -- scene.json output_path [build|render]")
     scene_file, output_file = map(Path, args[:2])
     mode = args[2] if len(args) == 3 else "build"
-    if mode not in {"build", "render"}:
-        raise SystemExit("Mode must be 'build' or 'render'")
+    if mode not in {"build", "render", "render-preview"}:
+        raise SystemExit("Mode must be 'build', 'render', or 'render-preview'")
     with scene_file.open("r", encoding="utf-8") as handle:
         document = json.load(handle)
-    scene = build(document, output_file if mode == "build" else output_file.with_suffix(".blend"))
-    if mode == "render":
+    preview = mode == "render-preview"
+    scene = build(
+        document,
+        output_file if mode == "build" else output_file.with_suffix(".blend"),
+        preview=preview,
+    )
+    if mode in {"render", "render-preview"}:
         output_file.parent.mkdir(parents=True, exist_ok=True)
         scene.render.filepath = str(output_file.with_suffix(""))
         scene.render.image_settings.media_type = "VIDEO"
