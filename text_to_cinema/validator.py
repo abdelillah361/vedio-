@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 VECTOR_LENGTH = 3
-OBJECT_SHAPES = {"cube", "sphere", "cylinder", "plane"}
+OBJECT_SHAPES = {"cube", "sphere", "cylinder", "plane", "cone", "torus", "monkey"}
 ACTION_TYPES = {"move", "rotate", "scale"}
 INTERPOLATIONS = {"linear", "ease_in", "ease_out", "ease_in_out"}
 LIGHT_TYPES = {"area", "point", "sun"}
@@ -127,8 +127,10 @@ def validate_scene(data: Any) -> list[str]:
         if not _required_mapping(action, path, errors):
             continue
         target = action.get("target")
-        if not isinstance(target, str) or target not in object_ids:
-            errors.append(f"{path}.target: must reference an existing object id")
+        if not isinstance(target, str) or (target != "camera" and target not in object_ids):
+            errors.append(f"{path}.target: must reference an existing object id or the special target 'camera'")
+        if target == "camera" and action.get("type") == "scale":
+            errors.append(f"{path}.type: camera scale actions are not supported")
         if action.get("type") not in ACTION_TYPES:
             errors.append(f"{path}.type: must be one of {', '.join(sorted(ACTION_TYPES))}")
         start, end = action.get("start_seconds"), action.get("end_seconds")
