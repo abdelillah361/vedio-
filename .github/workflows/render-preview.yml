@@ -1,5 +1,9 @@
 name: Render sample MP4
 
+concurrency:
+  group: text-to-cinema-render-main
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
