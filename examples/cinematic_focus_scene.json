@@ -29,7 +29,8 @@
     "depth_of_field": {
       "focus_distance": 8.1,
       "f_stop": 2
-    }
+    },
+    "target_id": "main_sphere"
   },
   "objects": [
     {
