@@ -170,10 +170,12 @@ def build(document: dict, output_path: Path, *, preview: bool = False):
     scene.render.resolution_percentage = 100
     scene.render.image_settings.media_type = "IMAGE"
     scene.render.image_settings.file_format = "PNG"
-    try:
-        scene.render.engine = "BLENDER_EEVEE_NEXT"
-    except TypeError:
-        scene.render.engine = "BLENDER_EEVEE"
+    # Cycles CPU is reliable on headless CI runners without a physical GPU.
+    # Preview renders use fewer samples; final renders use a cleaner default.
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 8 if preview else 32
+    scene.cycles.use_denoising = True
     scene.render.image_settings.color_mode = "RGB"
     scene.render.resolution_percentage = 100
     scene.render.film_transparent = False
