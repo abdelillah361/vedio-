@@ -57,7 +57,8 @@ def main(argv: list[str] | None = None) -> int:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         mode = "render" if args.command == "render" else "build"
         command = [
-            args.blender, "--background", "--python", str(blender_script),
+            args.blender, "--background", "--python-exit-code", "1",
+            "--python", str(blender_script),
             "--", str(scene_path), str(output_path), mode,
         ]
         print("Launching Blender scene builder...")
