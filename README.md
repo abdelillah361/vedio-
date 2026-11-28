@@ -129,3 +129,8 @@ text-to-cinema render-project examples/first_project.json --preview --output out
 ## المساهمة
 
 المساهمات مرحب بها، خصوصاً في توسيع لغة المشاهد مع الحفاظ على توافق الإصدارات والاختبارات.
+
+
+### Rigid bone attachments
+
+Objects may use `attach_to: "rig_id.bone_id"` to follow an armature bone as a rigid part. An armature may use `parent_id` to follow a scene object. This is useful for assembled parts such as heads, limbs, props, and mechanical components. It preserves the initial world transform. This is rigid parenting, not deformable skinning: vertex weights and smooth joint deformation are not implemented yet.
