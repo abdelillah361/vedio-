@@ -74,6 +74,10 @@ def validate_scene(data: Any) -> list[str]:
     environment = data["environment"]
     if _required_mapping(environment, "environment", errors):
         _vector(environment.get("background"), "environment.background", errors, unit_interval=True)
+        if "world_strength" in environment:
+            strength = environment["world_strength"]
+            if not _is_number(strength) or strength < 0 or strength > 10:
+                errors.append("environment.world_strength: must be between 0 and 10")
 
     camera = data["camera"]
     if _required_mapping(camera, "camera", errors):
@@ -84,6 +88,15 @@ def validate_scene(data: Any) -> list[str]:
         focal = camera.get("focal_length_mm")
         if not _is_number(focal) or not 1 <= focal <= 300:
             errors.append("camera.focal_length_mm: must be between 1 and 300")
+        depth = camera.get("depth_of_field")
+        if depth is not None:
+            if _required_mapping(depth, "camera.depth_of_field", errors):
+                distance = depth.get("focus_distance")
+                if not _is_number(distance) or distance <= 0:
+                    errors.append("camera.depth_of_field.focus_distance: must be greater than 0")
+                f_stop = depth.get("f_stop", 2.8)
+                if not _is_number(f_stop) or not 0.1 <= f_stop <= 128:
+                    errors.append("camera.depth_of_field.f_stop: must be between 0.1 and 128")
 
     objects = data["objects"]
     object_ids: set[str] = set()
@@ -117,6 +130,12 @@ def validate_scene(data: Any) -> list[str]:
                 number = material.get(field)
                 if not _is_number(number) or not 0 <= number <= 1:
                     errors.append(f"{path}.material.{field}: must be between 0 and 1")
+            if "emission_color" in material:
+                _vector(material["emission_color"], f"{path}.material.emission_color", errors, unit_interval=True)
+            if "emission_strength" in material:
+                strength = material["emission_strength"]
+                if not _is_number(strength) or not 0 <= strength <= 100:
+                    errors.append(f"{path}.material.emission_strength: must be between 0 and 100")
 
     parent_map: dict[str, str] = {}
     for index, obj in enumerate(objects):
