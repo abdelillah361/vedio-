@@ -149,7 +149,23 @@ def build(document: dict, output_path: Path):
     scene.render.resolution_y = 1080
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
-    scene.world.color = tuple(float(v) for v in document["environment"]["background"])
+    scene.render.engine = (
+        "BLENDER_EEVEE_NEXT"
+        if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items
+        else "BLENDER_EEVEE"
+    )
+    scene.render.image_settings.color_mode = "RGB"
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = False
+    world = scene.world or bpy.data.worlds.new("TTC World")
+    scene.world = world
+    world.use_nodes = True
+    background = world.node_tree.nodes.get("Background")
+    if background:
+        background.inputs["Color"].default_value = (
+            *[float(v) for v in document["environment"]["background"]], 1.0
+        )
+        background.inputs["Strength"].default_value = 0.35
 
     create_camera(document["camera"])
     objects_by_id = {}
@@ -163,17 +179,32 @@ def build(document: dict, output_path: Path):
     scene.frame_set(1)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(output_path))
+    return scene
 
 
 def main():
     args = arguments_after_separator()
-    if len(args) != 2:
-        raise SystemExit("Usage: build_scene.py -- scene.json output.blend")
-    scene_file, output_file = map(Path, args)
+    if len(args) not in (2, 3):
+        raise SystemExit("Usage: blender_bridge.py -- scene.json output_path [build|render]")
+    scene_file, output_file = map(Path, args[:2])
+    mode = args[2] if len(args) == 3 else "build"
+    if mode not in {"build", "render"}:
+        raise SystemExit("Mode must be 'build' or 'render'")
     with scene_file.open("r", encoding="utf-8") as handle:
         document = json.load(handle)
-    build(document, output_file)
-    print(f"TEXT_TO_CINEMA_BUILD_OK: {output_file}")
+    scene = build(document, output_file if mode == "build" else output_file.with_suffix(".blend"))
+    if mode == "render":
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        scene.render.filepath = str(output_file.with_suffix(""))
+        scene.render.image_settings.file_format = "FFMPEG"
+        scene.render.ffmpeg.format = "MPEG4"
+        scene.render.ffmpeg.codec = "H264"
+        scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+        scene.render.ffmpeg.ffmpeg_preset = "GOOD"
+        bpy.ops.render.render(animation=True)
+        print(f"TEXT_TO_CINEMA_RENDER_OK: {output_file}")
+    else:
+        print(f"TEXT_TO_CINEMA_BUILD_OK: {output_file}")
 
 
 if __name__ == "__main__":
