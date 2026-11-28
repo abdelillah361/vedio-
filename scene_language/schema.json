@@ -189,6 +189,11 @@
                 "maximum": 100
               }
             }
+          },
+          "attach_to": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Optional rigid attachment target in rig_id.bone_id form."
           }
         }
       }
@@ -330,6 +335,11 @@
                 }
               }
             }
+          },
+          "parent_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional scene object that carries the armature."
           }
         }
       }
