@@ -137,7 +137,8 @@
               "plane",
               "cone",
               "torus",
-              "monkey"
+              "monkey",
+              "glb"
             ]
           },
           "name": {
