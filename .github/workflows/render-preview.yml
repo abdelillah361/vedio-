@@ -43,6 +43,20 @@ jobs:
           test -s output/first_scene_preview.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/first_scene_preview.mp4
 
+      - name: Render cinematic focus preview
+        run: |
+          text-to-cinema validate examples/cinematic_focus_scene.json
+          text-to-cinema render examples/cinematic_focus_scene.json --preview --output output/cinematic_focus_preview.mp4
+          test -s output/cinematic_focus_preview.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/cinematic_focus_preview.mp4
+
+      - name: Upload cinematic focus preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: text-to-cinema-cinematic-focus-preview
+          path: output/cinematic_focus_preview.mp4
+          if-no-files-found: error
+
       - name: Validate and render multi-shot project
         run: |
           text-to-cinema validate-project examples/first_project.json
