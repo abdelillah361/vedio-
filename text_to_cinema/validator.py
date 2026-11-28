@@ -1,0 +1,184 @@
+"""Validation for Text-to-Cinema v0.1 scene documents.
+
+This module uses only the Python standard library. It validates data; it never
+executes code supplied by a scene document.
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+VECTOR_LENGTH = 3
+OBJECT_SHAPES = {"cube", "sphere", "cylinder", "plane"}
+ACTION_TYPES = {"move", "rotate", "scale"}
+INTERPOLATIONS = {"linear", "ease_in", "ease_out", "ease_in_out"}
+LIGHT_TYPES = {"area", "point", "sun"}
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _vector(value: Any, path: str, errors: list[str], *, positive: bool = False,
+            unit_interval: bool = False) -> None:
+    if not isinstance(value, list) or len(value) != VECTOR_LENGTH:
+        errors.append(f"{path}: must be an array of exactly 3 numbers")
+        return
+    for index, component in enumerate(value):
+        if not _is_number(component):
+            errors.append(f"{path}[{index}]: must be a finite number")
+        elif positive and component <= 0:
+            errors.append(f"{path}[{index}]: must be greater than 0")
+        elif unit_interval and not 0 <= component <= 1:
+            errors.append(f"{path}[{index}]: must be between 0 and 1")
+
+
+def _required_mapping(value: Any, path: str, errors: list[str]) -> bool:
+    if not isinstance(value, dict):
+        errors.append(f"{path}: must be an object")
+        return False
+    return True
+
+
+def validate_scene(data: Any) -> list[str]:
+    """Return a list of human-readable validation errors; empty means valid."""
+    errors: list[str] = []
+    if not _required_mapping(data, "$", errors):
+        return errors
+
+    required_root = {"version", "scene", "environment", "camera", "objects", "actions", "lighting"}
+    missing = required_root - data.keys()
+    for key in sorted(missing):
+        errors.append(f"{key}: required field is missing")
+    if missing:
+        return errors
+
+    if data["version"] != "0.1":
+        errors.append("version: only version '0.1' is supported")
+
+    scene = data["scene"]
+    if _required_mapping(scene, "scene", errors):
+        title = scene.get("title")
+        if not isinstance(title, str) or not title.strip():
+            errors.append("scene.title: must be a non-empty string")
+        duration = scene.get("duration_seconds")
+        if not _is_number(duration) or duration <= 0:
+            errors.append("scene.duration_seconds: must be a finite number greater than 0")
+            duration = None
+        fps = scene.get("fps")
+        if not isinstance(fps, int) or isinstance(fps, bool) or not 1 <= fps <= 120:
+            errors.append("scene.fps: must be an integer from 1 to 120")
+
+    environment = data["environment"]
+    if _required_mapping(environment, "environment", errors):
+        _vector(environment.get("background"), "environment.background", errors, unit_interval=True)
+
+    camera = data["camera"]
+    if _required_mapping(camera, "camera", errors):
+        if camera.get("type") != "perspective":
+            errors.append("camera.type: only 'perspective' is supported in v0.1")
+        _vector(camera.get("position"), "camera.position", errors)
+        _vector(camera.get("look_at"), "camera.look_at", errors)
+        focal = camera.get("focal_length_mm")
+        if not _is_number(focal) or not 1 <= focal <= 300:
+            errors.append("camera.focal_length_mm: must be between 1 and 300")
+
+    objects = data["objects"]
+    object_ids: set[str] = set()
+    if not isinstance(objects, list):
+        errors.append("objects: must be an array")
+        objects = []
+    for index, obj in enumerate(objects):
+        path = f"objects[{index}]"
+        if not _required_mapping(obj, path, errors):
+            continue
+        object_id = obj.get("id")
+        if not isinstance(object_id, str) or not object_id.strip():
+            errors.append(f"{path}.id: must be a non-empty string")
+        elif object_id in object_ids:
+            errors.append(f"{path}.id: duplicate object id '{object_id}'")
+        else:
+            object_ids.add(object_id)
+        if obj.get("type") != "primitive":
+            errors.append(f"{path}.type: only 'primitive' is supported in v0.1")
+        if obj.get("shape") not in OBJECT_SHAPES:
+            errors.append(f"{path}.shape: must be one of {', '.join(sorted(OBJECT_SHAPES))}")
+        if not isinstance(obj.get("name"), str) or not obj.get("name", "").strip():
+            errors.append(f"{path}.name: must be a non-empty string")
+        _vector(obj.get("position"), f"{path}.position", errors)
+        _vector(obj.get("rotation_degrees"), f"{path}.rotation_degrees", errors)
+        _vector(obj.get("scale"), f"{path}.scale", errors, positive=True)
+        material = obj.get("material")
+        if _required_mapping(material, f"{path}.material", errors):
+            _vector(material.get("color"), f"{path}.material.color", errors, unit_interval=True)
+            for field in ("metallic", "roughness"):
+                number = material.get(field)
+                if not _is_number(number) or not 0 <= number <= 1:
+                    errors.append(f"{path}.material.{field}: must be between 0 and 1")
+
+    actions = data["actions"]
+    if not isinstance(actions, list):
+        errors.append("actions: must be an array")
+        actions = []
+    for index, action in enumerate(actions):
+        path = f"actions[{index}]"
+        if not _required_mapping(action, path, errors):
+            continue
+        target = action.get("target")
+        if not isinstance(target, str) or target not in object_ids:
+            errors.append(f"{path}.target: must reference an existing object id")
+        if action.get("type") not in ACTION_TYPES:
+            errors.append(f"{path}.type: must be one of {', '.join(sorted(ACTION_TYPES))}")
+        start, end = action.get("start_seconds"), action.get("end_seconds")
+        valid_start = _is_number(start) and start >= 0
+        valid_end = _is_number(end) and end >= 0
+        if not valid_start:
+            errors.append(f"{path}.start_seconds: must be a finite number >= 0")
+        if not valid_end:
+            errors.append(f"{path}.end_seconds: must be a finite number >= 0")
+        if valid_start and valid_end and end <= start:
+            errors.append(f"{path}.end_seconds: must be greater than start_seconds")
+        if valid_end and isinstance(scene, dict):
+            duration = scene.get("duration_seconds")
+            if _is_number(duration) and end > duration:
+                errors.append(f"{path}.end_seconds: cannot exceed scene.duration_seconds")
+        _vector(action.get("from"), f"{path}.from", errors)
+        _vector(action.get("to"), f"{path}.to", errors)
+        if action.get("interpolation") not in INTERPOLATIONS:
+            errors.append(f"{path}.interpolation: must be one of {', '.join(sorted(INTERPOLATIONS))}")
+
+    lighting = data["lighting"]
+    if not isinstance(lighting, list):
+        errors.append("lighting: must be an array")
+        lighting = []
+    for index, light in enumerate(lighting):
+        path = f"lighting[{index}]"
+        if not _required_mapping(light, path, errors):
+            continue
+        if light.get("type") not in LIGHT_TYPES:
+            errors.append(f"{path}.type: must be one of {', '.join(sorted(LIGHT_TYPES))}")
+        _vector(light.get("position"), f"{path}.position", errors)
+        _vector(light.get("color"), f"{path}.color", errors, unit_interval=True)
+        energy = light.get("energy")
+        if not _is_number(energy) or energy <= 0:
+            errors.append(f"{path}.energy: must be a finite number greater than 0")
+        if "target" in light:
+            _vector(light["target"], f"{path}.target", errors)
+        if "size" in light and (not _is_number(light["size"]) or light["size"] <= 0):
+            errors.append(f"{path}.size: must be a finite number greater than 0")
+
+    return errors
+
+
+def load_and_validate(path: str | Path) -> tuple[Any | None, list[str]]:
+    """Read JSON from disk and validate it, returning (document, errors)."""
+    try:
+        with Path(path).open("r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except OSError as exc:
+        return None, [f"Could not read file: {exc}"]
+    except json.JSONDecodeError as exc:
+        return None, [f"Invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"]
+    return data, validate_scene(data)
