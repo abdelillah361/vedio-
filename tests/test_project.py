@@ -29,11 +29,25 @@ class ProjectValidatorTests(unittest.TestCase):
         _, errors = validate_project(data, PROJECT_FILE.parent)
         self.assertTrue(any("duplicate shot id" in error for error in errors))
 
+    def test_accepts_fade_transition(self):
+        data = json.loads(PROJECT_FILE.read_text(encoding="utf-8"))
+        data["shots"][1]["transition"] = "fade"
+        data["shots"][1]["transition_duration"] = 0.75
+        shots, errors = validate_project(data, PROJECT_FILE.parent)
+        self.assertEqual(errors, [])
+        self.assertEqual(shots[1][2:], ("fade", 0.75))
+
+    def test_rejects_invalid_fade_duration(self):
+        data = json.loads(PROJECT_FILE.read_text(encoding="utf-8"))
+        data["shots"][1]["transition"] = "fade"
+        data["shots"][1]["transition_duration"] = 9
+        _, errors = validate_project(data, PROJECT_FILE.parent)
+        self.assertTrue(any("transition_duration" in error for error in errors))
     def test_rejects_unsupported_transition(self):
         data = json.loads(PROJECT_FILE.read_text(encoding="utf-8"))
         data["shots"][0]["transition"] = "wipe"
         _, errors = validate_project(data, PROJECT_FILE.parent)
-        self.assertTrue(any("only 'cut' is supported" in error for error in errors))
+        self.assertTrue(any("must be 'cut' or 'fade'" in error for error in errors))
 
 
 if __name__ == "__main__":
