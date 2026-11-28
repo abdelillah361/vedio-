@@ -79,14 +79,33 @@ text-to-cinema render examples/first_scene.json --blender /path/to/blender --out
 
 أثناء التصيير، يحفظ المحرك أيضاً ملف مشهد Blender بجانب ملف الفيديو. يتطلب مسار التصدير وجود Blender وFFmpeg في PATH. قد يستغرق التصيير وقتاً بحسب الجهاز وإعدادات Blender.
 
+## إنشاء فيديو من عدة لقطات
+
+يمكن تجميع مشاهد منفصلة في مشروع واحد مع ترتيبها بقطع مباشر بين اللقطات:
+
+```bash
+text-to-cinema validate-project examples/first_project.json
+text-to-cinema render-project examples/first_project.json --output output/project.mp4
+```
+
+لإنشاء معاينة منخفضة الدقة:
+
+```bash
+text-to-cinema render-project examples/first_project.json --preview --output output/project_preview.mp4
+```
+
+ملف المشروع يحدد ترتيب اللقطات وملفات المشاهد المرتبطة بها. يجب أن تستخدم جميع اللقطات معدل الإطارات نفسه. الإصدار الحالي يدعم القطع المباشر فقط؛ الانتقالات المركبة والصوت سيضافان في مراحل لاحقة.
+
 ## الملفات الأساسية
 
 - `docs/architecture.md`: معمارية المشروع وخطة الإصدارات.
 - `docs/scene-language.md`: شرح صيغة المشاهد v0.1.
 - `scene_language/schema.json`: مخطط JSON للمحررات والأدوات.
-- `text_to_cinema/validator.py`: المدقق الفعلي.
+- `text_to_cinema/validator.py`: مدقق المشاهد.
+- `text_to_cinema/project.py`: مدقق ملفات المشاريع متعددة اللقطات.
 - `examples/first_scene.json`: أول مشهد تجريبي.
 - `examples/camera_move_scene.json`: مثال لتحريك الكاميرا أثناء المشهد.
+- `examples/first_project.json`: مثال لتجميع لقطتين في فيديو واحد.
 - `tests/test_validator.py`: اختبارات المدقق.
 
 ## خارطة الطريق
