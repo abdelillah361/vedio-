@@ -176,6 +176,68 @@ def validate_scene(data: Any) -> list[str]:
             visited.add(current)
             current = parent_map[current]
 
+    armatures = data.get("armatures", [])
+    armature_bones: dict[str, set[str]] = {}
+    armature_ids: set[str] = set()
+    if not isinstance(armatures, list):
+        errors.append("armatures: must be an array")
+        armatures = []
+    for ri, rig in enumerate(armatures):
+        rp = f"armatures[{ri}]"
+        if not _required_mapping(rig, rp, errors):
+            continue
+        rid = rig.get("id")
+        if not isinstance(rid, str) or not rid.strip():
+            errors.append(f"{rp}.id: must be a non-empty string")
+            continue
+        if rid in armature_ids or rid in object_ids or rid == "camera":
+            errors.append(f"{rp}.id: duplicate scene id '{rid}'")
+        armature_ids.add(rid)
+        if not isinstance(rig.get("name"), str) or not rig.get("name", "").strip():
+            errors.append(f"{rp}.name: must be a non-empty string")
+        bones = rig.get("bones")
+        if not isinstance(bones, list) or not bones:
+            errors.append(f"{rp}.bones: must be a non-empty array")
+            continue
+        ids: set[str] = set()
+        parents: dict[str, str] = {}
+        armature_bones[rid] = ids
+        for bi, bone in enumerate(bones):
+            bp = f"{rp}.bones[{bi}]"
+            if not _required_mapping(bone, bp, errors):
+                continue
+            bid = bone.get("id")
+            if not isinstance(bid, str) or not bid.strip():
+                errors.append(f"{bp}.id: must be a non-empty string")
+            elif bid in ids:
+                errors.append(f"{bp}.id: duplicate bone id '{bid}'")
+            else:
+                ids.add(bid)
+            _vector(bone.get("head"), f"{bp}.head", errors)
+            _vector(bone.get("tail"), f"{bp}.tail", errors)
+            head, tail = bone.get("head"), bone.get("tail")
+            if (isinstance(head, list) and isinstance(tail, list) and len(head) == 3 and len(tail) == 3
+                    and all(_is_number(x) for x in head + tail)
+                    and sum((head[i] - tail[i]) ** 2 for i in range(3)) <= 1e-12):
+                errors.append(f"{bp}: head and tail must not be identical")
+            parent = bone.get("parent_id")
+            if parent is not None and isinstance(bid, str):
+                if not isinstance(parent, str) or not parent.strip():
+                    errors.append(f"{bp}.parent_id: must be a non-empty bone id")
+                else:
+                    parents[bid] = parent
+        for bid, parent in parents.items():
+            if parent not in ids:
+                errors.append(f"{rp}.bones: parent '{parent}' does not exist")
+            visited: set[str] = set()
+            current = bid
+            while current in parents:
+                if current in visited:
+                    errors.append(f"{rp}.bones: parent hierarchy contains a cycle involving '{current}'")
+                    break
+                visited.add(current)
+                current = parents[current]
+
     actions = data["actions"]
     if not isinstance(actions, list):
         errors.append("actions: must be an array")
@@ -185,10 +247,15 @@ def validate_scene(data: Any) -> list[str]:
         if not _required_mapping(action, path, errors):
             continue
         target = action.get("target")
-        if not isinstance(target, str) or (target != "camera" and target not in object_ids):
-            errors.append(f"{path}.target: must reference an existing object id or the special target 'camera'")
+        bone_target = target.split(".", 1) if isinstance(target, str) and "." in target else None
+        is_bone_target = bool(bone_target and bone_target[0] in armature_bones
+                              and bone_target[1] in armature_bones[bone_target[0]])
+        if not isinstance(target, str) or (target != "camera" and target not in object_ids and not is_bone_target):
+            errors.append(f"{path}.target: must reference an object, camera, or armature bone as rig_id.bone_id")
         if target == "camera" and action.get("type") == "scale":
             errors.append(f"{path}.type: camera scale actions are not supported")
+        if is_bone_target and action.get("type") != "rotate":
+            errors.append(f"{path}.type: armature bone actions currently support rotate only")
         if action.get("type") not in ACTION_TYPES:
             errors.append(f"{path}.type: must be one of {', '.join(sorted(ACTION_TYPES))}")
         start, end = action.get("start_seconds"), action.get("end_seconds")
