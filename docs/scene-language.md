@@ -29,3 +29,9 @@ A light has `type` (`area`, `point`, or `sun`), `position`, `color`, and positiv
 ## Safety and scope
 
 The v0.1 validator treats the document strictly as data. It does not execute scripts or expressions embedded in JSON. Unsupported features such as characters, imported models, materials beyond the basic parameters, audio, transitions, and complex camera movement are reserved for later versions.
+
+## Multi-shot projects
+
+A project document uses a separate schema at `scene_language/project.schema.json`. It contains a title and an ordered `shots` array. Each shot references a scene JSON file using a relative path and may specify `transition: "cut"`. The validator rejects path traversal, duplicate shot IDs, missing scene files, unsupported transitions, and shots with mismatched frame rates.
+
+Use `text-to-cinema validate-project project.json` to check the project, then `text-to-cinema render-project project.json --output output/movie.mp4` to render each shot and join them with FFmpeg. Project v0.1 supports hard cuts only; crossfades and audio mixing are not implemented yet.
