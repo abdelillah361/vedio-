@@ -43,6 +43,12 @@ jobs:
           text-to-cinema build examples/assembled_character.json --output output/assembled_character.blend
           test -s output/assembled_character.blend
 
+      - name: Render assembled character animation
+        run: |
+          text-to-cinema render examples/assembled_character.json --preview --output output/assembled_character_preview.mp4
+          test -s output/assembled_character_preview.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/assembled_character_preview.mp4
+
       - name: Verify generated video
         run: |
           test -s output/first_scene_preview.mp4
@@ -83,4 +89,5 @@ jobs:
           path: |
             output/first_scene_preview.mp4
             output/assembled_character.blend
+            output/assembled_character_preview.mp4
           if-no-files-found: error
