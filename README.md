@@ -15,7 +15,8 @@
 - إصدار موحّد للغة المشاهد: `0.1`.
 - مشهد بعنوان ومدة ومعدل إطارات.
 - خلفية وكاميرا منظور.
-- أجسام أولية: مكعب، كرة، أسطوانة، ومستوى.
+- أجسام أولية: مكعب، كرة، أسطوانة، مستوى، مخروط، حلقة، ومجسم Monkey للاختبار.
+- تحريك الكاميرا نفسها عبر الهدف الخاص `camera` بحركات انتقال ودوران.
 - خامات أساسية: اللون والمعدنية والخشونة.
 - أفعال تحويل بسيطة: تحريك، تدوير، وتغيير مقياس.
 - إضاءة من نوع Area وPoint وSun.
@@ -65,7 +66,7 @@ text-to-cinema render examples/first_scene.json --output output/first_scene.mp4
 لإنتاج معاينة صغيرة بدقة 320×180، وهي أسرع على الأجهزة التي لا تملك بطاقة رسومية قوية:
 
 ```bash
-text-to-cinema render examples/preview_scene.json --preview --output output/preview.mp4
+text-to-cinema render examples/camera_move_scene.json --preview --output output/preview.mp4
 ```
 
 المشهد القصير `examples/preview_scene.json` مدته ثانية واحدة ومعدل عرضه 8 إطارات/ثانية لتجربة سريعة. التصيير العادي مضبوط حالياً على 960×540. المعاينة لا تمثل جودة الإنتاج النهائية.
@@ -85,6 +86,7 @@ text-to-cinema render examples/first_scene.json --blender /path/to/blender --out
 - `scene_language/schema.json`: مخطط JSON للمحررات والأدوات.
 - `text_to_cinema/validator.py`: المدقق الفعلي.
 - `examples/first_scene.json`: أول مشهد تجريبي.
+- `examples/camera_move_scene.json`: مثال لتحريك الكاميرا أثناء المشهد.
 - `tests/test_validator.py`: اختبارات المدقق.
 
 ## خارطة الطريق
@@ -93,7 +95,8 @@ text-to-cinema render examples/first_scene.json --blender /path/to/blender --out
 2. **بناء المشهد:** إنشاء الأجسام والكاميرا والإضاءة والخامات والتحريك الأساسي.
 3. **مسار MP4:** إعداد تصيير الحركة إلى H.264 عبر Blender؛ يحتاج اختباراً فعلياً على نسخة Blender قبل إعلان نجاح إنتاج الفيديو.
 4. **v0.3:** ربط Blender وتصدير MP4 عبر FFmpeg؛ يجب تأكيد التشغيل على جهاز مثبت عليه Blender.
-5. **لاحقاً:** مكتبة نماذج وحركات قابلة لإعادة الاستخدام، وجدول زمني، وصوت، وانتقالات سينمائية.
+5. **المرحلة التالية:** نماذج قابلة للاستيراد، مجسمات وشخصيات أكثر تعقيداً، ومكتبة أصول.
+6. **بعدها:** نظام لقطات وجدول زمني، انتقالات، صوت، وتحسينات التصيير السينمائي.
 
 ## مبدأ الأمان
 
