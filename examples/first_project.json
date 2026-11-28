@@ -1,0 +1,16 @@
+{
+  "version": "0.1",
+  "title": "A two-shot camera study",
+  "shots": [
+    {
+      "id": "opening",
+      "scene": "first_scene.json",
+      "transition": "cut"
+    },
+    {
+      "id": "camera-move",
+      "scene": "camera_move_scene.json",
+      "transition": "cut"
+    }
+  ]
+}
