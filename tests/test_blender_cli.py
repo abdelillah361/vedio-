@@ -40,10 +40,10 @@ class CliTests(unittest.TestCase):
             with patch("text_to_cinema.cli._run_blender", side_effect=fake_render) as render:
                 with patch("text_to_cinema.cli.subprocess.run", side_effect=fake_ffmpeg):
                     result = main(["render-project", "examples/first_project.json", "--output", output])
-        self.assertEqual(result, 0)
-        self.assertEqual(render.call_count, 2)
-        self.assertTrue(Path(output).is_file())
-        self.assertEqual(len(rendered), 2)
+            self.assertEqual(result, 0)
+            self.assertEqual(render.call_count, 2)
+            self.assertTrue(Path(output).is_file())
+            self.assertEqual(len(rendered), 2)
 
     def test_build_launches_blender_with_build_mode(self):
         with patch("text_to_cinema.cli.subprocess.run") as run:
