@@ -31,9 +31,11 @@ class CliTests(unittest.TestCase):
             rendered.append((args.file, mode))
             return 0
 
-        def fake_ffmpeg(command, cwd=None, check=False):
+        def fake_ffmpeg(command, cwd=None, check=False, capture_output=False, text=False):
+            if command[0] == "ffprobe":
+                return type("Result", (), {"returncode": 0, "stdout": "1.0\\n"})()
             Path(command[-1]).write_bytes(b"assembled-mp4")
-            return type("Result", (), {"returncode": 0})()
+            return type("Result", (), {"returncode": 0, "stdout": ""})()
 
         with tempfile.TemporaryDirectory() as temp_dir:
             output = str(Path(temp_dir) / "project.mp4")
