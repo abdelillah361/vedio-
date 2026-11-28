@@ -137,6 +137,11 @@ def validate_scene(data: Any) -> list[str]:
                 if not _is_number(strength) or not 0 <= strength <= 100:
                     errors.append(f"{path}.material.emission_strength: must be between 0 and 100")
 
+    if isinstance(camera, dict) and "target_id" in camera:
+        target_id = camera["target_id"]
+        if not isinstance(target_id, str) or target_id not in object_ids:
+            errors.append("camera.target_id: must reference an existing object id")
+
     parent_map: dict[str, str] = {}
     for index, obj in enumerate(objects):
         if not isinstance(obj, dict):
