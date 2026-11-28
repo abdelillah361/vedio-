@@ -149,11 +149,10 @@ def build(document: dict, output_path: Path):
     scene.render.resolution_y = 1080
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
-    scene.render.engine = (
-        "BLENDER_EEVEE_NEXT"
-        if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items
-        else "BLENDER_EEVEE"
-    )
+    try:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    except TypeError:
+        scene.render.engine = "BLENDER_EEVEE"
     scene.render.image_settings.color_mode = "RGB"
     scene.render.resolution_percentage = 100
     scene.render.film_transparent = False
