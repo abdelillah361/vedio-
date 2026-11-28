@@ -1,0 +1,22 @@
+"""Tests for the Blender bridge CLI integration."""
+from __future__ import annotations
+
+import unittest
+from unittest.mock import patch
+
+from text_to_cinema.cli import main
+
+
+class CliTests(unittest.TestCase):
+    def test_validate_accepts_example(self):
+        self.assertEqual(main(["validate", "examples/first_scene.json"]), 0)
+
+    def test_build_rejects_invalid_scene_before_launch(self):
+        with patch("text_to_cinema.cli.subprocess.run") as run:
+            result = main(["build", "does-not-exist.json"])
+        self.assertEqual(result, 1)
+        run.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
