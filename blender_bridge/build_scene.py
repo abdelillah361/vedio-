@@ -47,9 +47,23 @@ def make_material(name: str, spec: dict):
     return material
 
 
-def create_primitive(spec: dict):
+def create_primitive(spec: dict, asset_dir: Path):
     shape = spec["shape"]
     location = tuple(spec["position"])
+    if shape == "glb":
+        asset_file = (asset_dir / spec["asset_path"]).resolve()
+        bpy.ops.object.empty_add(type="PLAIN_AXES", location=location)
+        root = bpy.context.object
+        root.name = spec["name"]
+        root["text_to_cinema_id"] = spec["id"]
+        set_vector(root, "rotation_euler", [math.radians(v) for v in spec["rotation_degrees"]])
+        set_vector(root, "scale", spec["scale"])
+        bpy.ops.import_scene.gltf(filepath=str(asset_file))
+        imported_objects = list(bpy.context.selected_objects)
+        for imported in imported_objects:
+            imported.parent = root
+            imported.matrix_parent_inverse = root.matrix_world.inverted()
+        return root
     if shape == "cube":
         bpy.ops.mesh.primitive_cube_add(size=2.0, location=location)
     elif shape == "sphere":
@@ -166,7 +180,7 @@ def animate_object(obj, action: dict, fps: int):
                         }[mode]
 
 
-def build(document: dict, output_path: Path, *, preview: bool = False):
+def build(document: dict, output_path: Path, *, preview: bool = False, asset_dir: Path | None = None):
     scene = bpy.context.scene
     # Start from a clean scene so repeated builds are deterministic.
     bpy.ops.object.select_all(action="SELECT")
@@ -206,8 +220,9 @@ def build(document: dict, output_path: Path, *, preview: bool = False):
 
     camera = create_camera(document["camera"])
     objects_by_id = {"camera": camera}
+    asset_dir = asset_dir or Path.cwd()
     for spec in document["objects"]:
-        objects_by_id[spec["id"]] = create_primitive(spec)
+        objects_by_id[spec["id"]] = create_primitive(spec, asset_dir)
     # Link assembled parts after creation so object order is unrestricted.
     # Preserve world transforms when assigning each parent.
     for spec in document["objects"]:
@@ -249,6 +264,7 @@ def main():
         document,
         output_file if mode == "build" else output_file.with_suffix(".blend"),
         preview=preview,
+        asset_dir=scene_file.resolve().parent,
     )
     if mode in {"render", "render-preview"}:
         output_file.parent.mkdir(parents=True, exist_ok=True)
