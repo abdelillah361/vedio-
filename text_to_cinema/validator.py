@@ -118,6 +118,33 @@ def validate_scene(data: Any) -> list[str]:
                 if not _is_number(number) or not 0 <= number <= 1:
                     errors.append(f"{path}.material.{field}: must be between 0 and 1")
 
+    parent_map: dict[str, str] = {}
+    for index, obj in enumerate(objects):
+        if not isinstance(obj, dict):
+            continue
+        parent_id = obj.get("parent_id")
+        object_id = obj.get("id")
+        if parent_id is None:
+            continue
+        if not isinstance(parent_id, str) or not parent_id.strip():
+            errors.append(f"objects[{index}].parent_id: must be a non-empty object id")
+        elif parent_id not in object_ids:
+            errors.append(f"objects[{index}].parent_id: must reference an existing object id")
+        elif parent_id == object_id:
+            errors.append(f"objects[{index}].parent_id: an object cannot parent itself")
+        elif isinstance(object_id, str):
+            parent_map[object_id] = parent_id
+
+    for object_id in parent_map:
+        visited: set[str] = set()
+        current = object_id
+        while current in parent_map:
+            if current in visited:
+                errors.append(f"objects: parent hierarchy contains a cycle involving '{current}'")
+                break
+            visited.add(current)
+            current = parent_map[current]
+
     actions = data["actions"]
     if not isinstance(actions, list):
         errors.append("actions: must be an array")
