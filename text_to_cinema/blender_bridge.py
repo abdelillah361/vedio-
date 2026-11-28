@@ -119,16 +119,19 @@ def animate_object(obj, action: dict, fps: int):
     set_vector(obj, property_name, end_values)
     obj.keyframe_insert(data_path=property_name, frame=end_frame)
 
-    interpolation = {
-        "linear": "LINEAR",
-        "ease_in": "SINE",
-        "ease_out": "SINE",
-        "ease_in_out": "SINE",
-    }[action["interpolation"]]
+    mode = action["interpolation"]
     if obj.animation_data and obj.animation_data.action:
         for curve in obj.animation_data.action.fcurves:
             for key in curve.keyframe_points:
-                key.interpolation = interpolation
+                if mode == "linear":
+                    key.interpolation = "LINEAR"
+                else:
+                    key.interpolation = "SINE"
+                    key.easing = {
+                        "ease_in": "EASE_IN",
+                        "ease_out": "EASE_OUT",
+                        "ease_in_out": "EASE_IN_OUT",
+                    }[mode]
 
 
 def build(document: dict, output_path: Path):
