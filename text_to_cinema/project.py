@@ -46,7 +46,10 @@ def validate_project(data: Any, project_dir: Path) -> tuple[list[tuple[str, Path
         if not isinstance(scene_ref, str) or not scene_ref.strip():
             errors.append(f"{prefix}.scene: must be a non-empty relative path")
             continue
-        relative = PurePosixPath(scene_ref.replace("\\\\", "/"))
+        if "\\\\" in scene_ref or ":" in scene_ref:
+            errors.append(f"{prefix}.scene: use a POSIX relative path")
+            continue
+        relative = PurePosixPath(scene_ref)
         if relative.is_absolute() or ".." in relative.parts:
             errors.append(f"{prefix}.scene: path must stay inside the project directory")
             continue
