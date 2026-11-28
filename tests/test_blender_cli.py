@@ -23,6 +23,12 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result, 1)
         run.assert_not_called()
 
+    def test_preview_rejects_invalid_scene_before_launch(self):
+        with patch("text_to_cinema.cli.subprocess.run") as run:
+            result = main(["render", "does-not-exist.json", "--preview"])
+        self.assertEqual(result, 1)
+        run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
