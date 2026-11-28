@@ -48,6 +48,27 @@ class SceneValidatorTests(unittest.TestCase):
         scene["objects"][0]["material"]["color"] = [1.2, 0, 0]
         self.assertTrue(any("material.color[0]" in error for error in validate_scene(scene)))
 
+    def test_accepts_depth_of_field_and_emission(self):
+        scene = copy.deepcopy(self.example)
+        scene["environment"]["world_strength"] = 0.6
+        scene["camera"]["depth_of_field"] = {
+            "focus_distance": 8.0,
+            "f_stop": 2.0,
+        }
+        scene["objects"][0]["material"]["emission_color"] = [0.1, 0.4, 1.0]
+        scene["objects"][0]["material"]["emission_strength"] = 1.5
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_invalid_depth_of_field(self):
+        scene = copy.deepcopy(self.example)
+        scene["camera"]["depth_of_field"] = {
+            "focus_distance": 0,
+            "f_stop": 0,
+        }
+        errors = validate_scene(scene)
+        self.assertTrue(any("focus_distance" in error for error in errors))
+        self.assertTrue(any("f_stop" in error for error in errors))
+
     def test_accepts_camera_movement_action(self):
         scene = copy.deepcopy(self.example)
         scene["actions"].append({
