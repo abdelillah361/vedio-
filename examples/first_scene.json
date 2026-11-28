@@ -1,0 +1,74 @@
+{
+  "version": "0.1",
+  "scene": {
+    "title": "A simple object in a studio",
+    "duration_seconds": 8,
+    "fps": 24
+  },
+  "environment": {
+    "background": [0.025, 0.03, 0.045]
+  },
+  "camera": {
+    "type": "perspective",
+    "position": [0, 2.2, 8],
+    "look_at": [0, 1, 0],
+    "focal_length_mm": 50
+  },
+  "objects": [
+    {
+      "id": "main_sphere",
+      "type": "primitive",
+      "shape": "sphere",
+      "name": "Main Sphere",
+      "position": [0, 1, 0],
+      "rotation_degrees": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "material": {
+        "color": [0.12, 0.42, 0.8],
+        "metallic": 0.15,
+        "roughness": 0.32
+      }
+    },
+    {
+      "id": "floor",
+      "type": "primitive",
+      "shape": "plane",
+      "name": "Studio Floor",
+      "position": [0, 0, 0],
+      "rotation_degrees": [0, 0, 0],
+      "scale": [8, 8, 8],
+      "material": {
+        "color": [0.12, 0.13, 0.15],
+        "metallic": 0,
+        "roughness": 0.8
+      }
+    }
+  ],
+  "actions": [
+    {
+      "target": "main_sphere",
+      "type": "rotate",
+      "start_seconds": 0,
+      "end_seconds": 8,
+      "from": [0, 0, 0],
+      "to": [0, 0, 360],
+      "interpolation": "linear"
+    }
+  ],
+  "lighting": [
+    {
+      "type": "area",
+      "position": [4, 6, 4],
+      "target": [0, 1, 0],
+      "energy": 900,
+      "color": [1, 0.92, 0.82],
+      "size": 5
+    },
+    {
+      "type": "point",
+      "position": [-4, 3, 1],
+      "energy": 250,
+      "color": [0.35, 0.55, 1]
+    }
+  ]
+}
