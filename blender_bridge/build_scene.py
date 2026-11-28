@@ -50,6 +50,12 @@ def create_primitive(spec: dict):
         bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1.0, depth=2.0, location=location)
     elif shape == "plane":
         bpy.ops.mesh.primitive_plane_add(size=2.0, location=location)
+    elif shape == "cone":
+        bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=1.0, radius2=0.0, depth=2.0, location=location)
+    elif shape == "torus":
+        bpy.ops.mesh.primitive_torus_add(major_segments=48, minor_segments=16, location=location)
+    elif shape == "monkey":
+        bpy.ops.mesh.primitive_monkey_add(location=location)
     else:
         raise ValueError(f"Unsupported primitive shape: {shape}")
 
@@ -119,19 +125,35 @@ def animate_object(obj, action: dict, fps: int):
     set_vector(obj, property_name, end_values)
     obj.keyframe_insert(data_path=property_name, frame=end_frame)
 
-    interpolation = {
-        "linear": "LINEAR",
-        "ease_in": "SINE",
-        "ease_out": "SINE",
-        "ease_in_out": "SINE",
-    }[action["interpolation"]]
+    mode = action["interpolation"]
     if obj.animation_data and obj.animation_data.action:
-        for curve in obj.animation_data.action.fcurves:
-            for key in curve.keyframe_points:
-                key.interpolation = interpolation
+        animation = obj.animation_data.action
+        curve_groups = []
+        if hasattr(animation, "fcurves"):
+            curve_groups.append(animation.fcurves)
+        else:
+            # Blender 5.x uses layered Actions and Channelbags.
+            for layer in animation.layers:
+                for strip in layer.strips:
+                    for slot in animation.slots:
+                        channelbag = strip.channelbag(slot)
+                        if channelbag:
+                            curve_groups.append(channelbag.fcurves)
+        for curves in curve_groups:
+            for curve in curves:
+                for key in curve.keyframe_points:
+                    if mode == "linear":
+                        key.interpolation = "LINEAR"
+                    else:
+                        key.interpolation = "SINE"
+                        key.easing = {
+                            "ease_in": "EASE_IN",
+                            "ease_out": "EASE_OUT",
+                            "ease_in_out": "EASE_IN_OUT",
+                        }[mode]
 
 
-def build(document: dict, output_path: Path):
+def build(document: dict, output_path: Path, *, preview: bool = False):
     scene = bpy.context.scene
     # Start from a clean scene so repeated builds are deterministic.
     bpy.ops.object.select_all(action="SELECT")
@@ -141,15 +163,32 @@ def build(document: dict, output_path: Path):
     duration = float(document["scene"]["duration_seconds"])
     scene.render.fps = fps
     scene.frame_start = 1
-    scene.frame_end = max(1, round(duration * fps))
-    scene.render.resolution_x = 1920
-    scene.render.resolution_y = 1080
+    scene.frame_end = max(1, round(duration * fps) + 1)
+    # Preview mode is intentionally small for CPU-only environments.
+    scene.render.resolution_x = 320 if preview else 960
+    scene.render.resolution_y = 180 if preview else 540
     scene.render.resolution_percentage = 100
+    scene.render.image_settings.media_type = "IMAGE"
     scene.render.image_settings.file_format = "PNG"
-    scene.world.color = tuple(float(v) for v in document["environment"]["background"])
+    try:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    except TypeError:
+        scene.render.engine = "BLENDER_EEVEE"
+    scene.render.image_settings.color_mode = "RGB"
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = False
+    world = scene.world or bpy.data.worlds.new("TTC World")
+    scene.world = world
+    world.use_nodes = True
+    background = world.node_tree.nodes.get("Background")
+    if background:
+        background.inputs["Color"].default_value = (
+            *[float(v) for v in document["environment"]["background"]], 1.0
+        )
+        background.inputs["Strength"].default_value = 0.35
 
-    create_camera(document["camera"])
-    objects_by_id = {}
+    camera = create_camera(document["camera"])
+    objects_by_id = {"camera": camera}
     for spec in document["objects"]:
         objects_by_id[spec["id"]] = create_primitive(spec)
     for index, spec in enumerate(document["lighting"], start=1):
@@ -160,17 +199,47 @@ def build(document: dict, output_path: Path):
     scene.frame_set(1)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(output_path))
+    return scene
 
 
 def main():
     args = arguments_after_separator()
-    if len(args) != 2:
-        raise SystemExit("Usage: build_scene.py -- scene.json output.blend")
-    scene_file, output_file = map(Path, args)
+    if len(args) not in (2, 3):
+        raise SystemExit("Usage: blender_bridge.py -- scene.json output_path [build|render]")
+    scene_file, output_file = map(Path, args[:2])
+    mode = args[2] if len(args) == 3 else "build"
+    if mode not in {"build", "render", "render-preview"}:
+        raise SystemExit("Mode must be 'build', 'render', or 'render-preview'")
     with scene_file.open("r", encoding="utf-8") as handle:
         document = json.load(handle)
-    build(document, output_file)
-    print(f"TEXT_TO_CINEMA_BUILD_OK: {output_file}")
+    preview = mode == "render-preview"
+    scene = build(
+        document,
+        output_file if mode == "build" else output_file.with_suffix(".blend"),
+        preview=preview,
+    )
+    if mode in {"render", "render-preview"}:
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        scene.render.filepath = str(output_file.with_suffix(""))
+        scene.render.image_settings.media_type = "VIDEO"
+        scene.render.image_settings.file_format = "FFMPEG"
+        scene.render.ffmpeg.format = "MPEG4"
+        scene.render.ffmpeg.codec = "H264"
+        scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+        scene.render.ffmpeg.ffmpeg_preset = "GOOD"
+        bpy.ops.render.render(animation=True)
+        # Blender's animation renderer appends the frame range to the output
+        # basename. Normalize it to the exact filename requested by the CLI.
+        generated = Path(
+            f"{scene.render.filepath}{scene.frame_start:04d}-{scene.frame_end:04d}.mp4"
+        )
+        if generated.is_file() and generated != output_file:
+            generated.replace(output_file)
+        if not output_file.is_file() or output_file.stat().st_size == 0:
+            raise RuntimeError(f"Blender did not create a non-empty MP4: {output_file}")
+        print(f"TEXT_TO_CINEMA_RENDER_OK: {output_file}")
+    else:
+        print(f"TEXT_TO_CINEMA_BUILD_OK: {output_file}")
 
 
 if __name__ == "__main__":
