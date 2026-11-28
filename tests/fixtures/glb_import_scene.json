@@ -1,0 +1,103 @@
+{
+  "version": "0.1",
+  "scene": {
+    "title": "GLB import integration test",
+    "duration_seconds": 1,
+    "fps": 8
+  },
+  "environment": {
+    "background": [
+      0.025,
+      0.03,
+      0.045
+    ]
+  },
+  "camera": {
+    "type": "perspective",
+    "position": [
+      0,
+      2.5,
+      7
+    ],
+    "look_at": [
+      0,
+      1,
+      0
+    ],
+    "focal_length_mm": 50
+  },
+  "objects": [
+    {
+      "id": "imported_model",
+      "type": "primitive",
+      "shape": "glb",
+      "asset_path": "test_asset.glb",
+      "name": "Imported GLB Model",
+      "position": [
+        0,
+        1,
+        0
+      ],
+      "rotation_degrees": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "material": {
+        "color": [
+          0.3,
+          0.4,
+          0.8
+        ],
+        "metallic": 0,
+        "roughness": 0.5
+      }
+    }
+  ],
+  "actions": [
+    {
+      "target": "imported_model",
+      "type": "move",
+      "start_seconds": 0,
+      "end_seconds": 1,
+      "from": [
+        0,
+        1,
+        0
+      ],
+      "to": [
+        0.5,
+        1,
+        0
+      ],
+      "interpolation": "ease_in_out"
+    }
+  ],
+  "lighting": [
+    {
+      "type": "area",
+      "position": [
+        -3,
+        5,
+        4
+      ],
+      "target": [
+        0,
+        1,
+        0
+      ],
+      "energy": 1000,
+      "color": [
+        1,
+        0.9,
+        0.8
+      ],
+      "size": 4
+    }
+  ]
+}
