@@ -193,6 +193,26 @@ def animate_object(obj, action: dict, fps: int):
                         }[mode]
 
 
+def create_armature(spec: dict):
+    bpy.ops.object.armature_add(enter_editmode=True, location=(0, 0, 0))
+    rig = bpy.context.object
+    rig.name = spec["name"]
+    rig["text_to_cinema_id"] = spec["id"]
+    rig.data.name = f"{spec['name']} Data"
+    edit_bones = {}
+    for bone_spec in spec["bones"]:
+        bone = rig.data.edit_bones.new(bone_spec["id"])
+        bone.head = tuple(float(v) for v in bone_spec["head"])
+        bone.tail = tuple(float(v) for v in bone_spec["tail"])
+        edit_bones[bone_spec["id"]] = bone
+    for bone_spec in spec["bones"]:
+        parent_id = bone_spec.get("parent_id")
+        if parent_id:
+            edit_bones[bone_spec["id"]].parent = edit_bones[parent_id]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return rig
+
+
 def build(document: dict, output_path: Path, *, preview: bool = False, asset_dir: Path | None = None):
     scene = bpy.context.scene
     # Start from a clean scene so repeated builds are deterministic.
@@ -245,6 +265,9 @@ def build(document: dict, output_path: Path, *, preview: bool = False, asset_dir
             parent = objects_by_id[parent_id]
             child.parent = parent
             child.matrix_parent_inverse = parent.matrix_world.inverted()
+    armatures_by_id = {}
+    for rig_spec in document.get("armatures", []):
+        armatures_by_id[rig_spec["id"]] = create_armature(rig_spec)
     camera_target_id = document["camera"].get("target_id")
     if camera_target_id:
         tracking = camera.constraints.new(type="TRACK_TO")
@@ -254,7 +277,12 @@ def build(document: dict, output_path: Path, *, preview: bool = False, asset_dir
     for index, spec in enumerate(document["lighting"], start=1):
         create_light(index, spec)
     for action in document["actions"]:
-        animate_object(objects_by_id[action["target"]], action, fps)
+        target = action["target"]
+        if "." in target and target.split(".", 1)[0] in armatures_by_id:
+            rig_id, bone_id = target.split(".", 1)
+            animate_object(armatures_by_id[rig_id].pose.bones[bone_id], action, fps)
+        else:
+            animate_object(objects_by_id[target], action, fps)
 
     scene.frame_set(1)
     output_path.parent.mkdir(parents=True, exist_ok=True)
