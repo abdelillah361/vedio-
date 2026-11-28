@@ -75,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Blender failed with exit code {completed.returncode}", file=sys.stderr)
             return completed.returncode or 2
         if mode == "render":
+            if not output_path.is_file() or output_path.stat().st_size == 0:
+                print(f"Blender exited without creating the requested video: {output_path}", file=sys.stderr)
+                return 2
             print(f"Video rendered: {output_path}")
         else:
             print(f"Blender scene saved: {output_path}")
