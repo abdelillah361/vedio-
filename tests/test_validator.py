@@ -69,6 +69,31 @@ class SceneValidatorTests(unittest.TestCase):
         self.assertTrue(any("focus_distance" in error for error in errors))
         self.assertTrue(any("f_stop" in error for error in errors))
 
+    def test_accepts_parented_character_parts(self):
+        scene = copy.deepcopy(self.example)
+        child = copy.deepcopy(scene["objects"][0])
+        child["id"] = "head"
+        child["name"] = "Head"
+        child["parent_id"] = scene["objects"][0]["id"]
+        scene["objects"].append(child)
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_missing_parent(self):
+        scene = copy.deepcopy(self.example)
+        scene["objects"][0]["parent_id"] = "missing"
+        self.assertTrue(any("parent_id" in error for error in validate_scene(scene)))
+
+    def test_rejects_parent_cycle(self):
+        scene = copy.deepcopy(self.example)
+        first = scene["objects"][0]
+        second = copy.deepcopy(first)
+        second["id"] = "second"
+        second["name"] = "Second"
+        first["parent_id"] = "second"
+        second["parent_id"] = first["id"]
+        scene["objects"].append(second)
+        self.assertTrue(any("cycle" in error for error in validate_scene(scene)))
+
     def test_accepts_camera_movement_action(self):
         scene = copy.deepcopy(self.example)
         scene["actions"].append({
