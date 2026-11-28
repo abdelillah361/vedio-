@@ -50,6 +50,12 @@ def create_primitive(spec: dict):
         bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1.0, depth=2.0, location=location)
     elif shape == "plane":
         bpy.ops.mesh.primitive_plane_add(size=2.0, location=location)
+    elif shape == "cone":
+        bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=1.0, radius2=0.0, depth=2.0, location=location)
+    elif shape == "torus":
+        bpy.ops.mesh.primitive_torus_add(major_segments=48, minor_segments=16, location=location)
+    elif shape == "monkey":
+        bpy.ops.mesh.primitive_monkey_add(location=location)
     else:
         raise ValueError(f"Unsupported primitive shape: {shape}")
 
@@ -157,7 +163,7 @@ def build(document: dict, output_path: Path, *, preview: bool = False):
     duration = float(document["scene"]["duration_seconds"])
     scene.render.fps = fps
     scene.frame_start = 1
-    scene.frame_end = max(1, round(duration * fps))
+    scene.frame_end = max(1, round(duration * fps) + 1)
     # Preview mode is intentionally small for CPU-only environments.
     scene.render.resolution_x = 320 if preview else 960
     scene.render.resolution_y = 180 if preview else 540
@@ -181,8 +187,8 @@ def build(document: dict, output_path: Path, *, preview: bool = False):
         )
         background.inputs["Strength"].default_value = 0.35
 
-    create_camera(document["camera"])
-    objects_by_id = {}
+    camera = create_camera(document["camera"])
+    objects_by_id = {"camera": camera}
     for spec in document["objects"]:
         objects_by_id[spec["id"]] = create_primitive(spec)
     for index, spec in enumerate(document["lighting"], start=1):
