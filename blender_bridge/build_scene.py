@@ -36,6 +36,14 @@ def make_material(name: str, spec: dict):
         principled.inputs["Base Color"].default_value = (*spec["color"], 1.0)
         principled.inputs["Metallic"].default_value = float(spec["metallic"])
         principled.inputs["Roughness"].default_value = float(spec["roughness"])
+        emission_color = spec.get("emission_color", [0.0, 0.0, 0.0])
+        emission_strength = float(spec.get("emission_strength", 0.0))
+        emission_socket = principled.inputs.get("Emission Color") or principled.inputs.get("Emission")
+        if emission_socket:
+            emission_socket.default_value = (*[float(v) for v in emission_color], 1.0)
+        strength_socket = principled.inputs.get("Emission Strength")
+        if strength_socket:
+            strength_socket.default_value = emission_strength
     return material
 
 
@@ -77,6 +85,11 @@ def create_camera(spec: dict):
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     camera.data.type = "PERSP"
     camera.data.lens = float(spec["focal_length_mm"])
+    depth = spec.get("depth_of_field")
+    if depth:
+        camera.data.dof.use_dof = True
+        camera.data.dof.focus_distance = float(depth["focus_distance"])
+        camera.data.dof.aperture_fstop = float(depth.get("f_stop", 2.8))
     bpy.context.scene.camera = camera
     return camera
 
@@ -187,7 +200,9 @@ def build(document: dict, output_path: Path, *, preview: bool = False):
         background.inputs["Color"].default_value = (
             *[float(v) for v in document["environment"]["background"]], 1.0
         )
-        background.inputs["Strength"].default_value = 0.35
+        background.inputs["Strength"].default_value = float(
+            document["environment"].get("world_strength", 0.35)
+        )
 
     camera = create_camera(document["camera"])
     objects_by_id = {"camera": camera}
