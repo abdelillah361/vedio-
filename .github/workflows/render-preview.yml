@@ -43,6 +43,20 @@ jobs:
           test -s output/first_scene_preview.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/first_scene_preview.mp4
 
+      - name: Validate and render multi-shot project
+        run: |
+          text-to-cinema validate-project examples/first_project.json
+          text-to-cinema render-project examples/first_project.json --preview --output output/project_preview.mp4
+          test -s output/project_preview.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/project_preview.mp4
+
+      - name: Upload project MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: text-to-cinema-multi-shot-preview
+          path: output/project_preview.mp4
+          if-no-files-found: error
+
       - name: Upload rendered MP4
         uses: actions/upload-artifact@v4
         with:
