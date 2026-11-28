@@ -174,7 +174,7 @@ def build(document: dict, output_path: Path, *, preview: bool = False):
     # Preview renders use fewer samples; final renders use a cleaner default.
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 8 if preview else 32
+    scene.cycles.samples = 32 if preview else 64
     scene.cycles.use_denoising = True
     scene.render.image_settings.color_mode = "RGB"
     scene.render.resolution_percentage = 100
