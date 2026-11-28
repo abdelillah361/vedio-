@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 def arguments_after_separator() -> list[str]:
@@ -82,6 +82,19 @@ def create_primitive(spec: dict, asset_dir: Path):
         raise ValueError(f"Unsupported primitive shape: {shape}")
 
     obj = bpy.context.object
+    # Text-to-Cinema uses a Y-up world. Blender primitives are Z-up by default,
+    # so rotate their mesh data once (not the object transform) to preserve
+    # intuitive animation and user-authored Euler rotations.
+    mesh_rotation = {
+        "plane": 90,
+        "cylinder": 90,
+        "cone": 90,
+        "torus": 90,
+        "monkey": -90,
+    }.get(shape)
+    if mesh_rotation is not None:
+        obj.data.transform(Matrix.Rotation(math.radians(mesh_rotation), 4, "X"))
+        obj.data.update()
     obj.name = spec["name"]
     obj["text_to_cinema_id"] = spec["id"]
     set_vector(obj, "rotation_euler", [math.radians(v) for v in spec["rotation_degrees"]])
