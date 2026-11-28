@@ -54,6 +54,29 @@ class SceneValidatorTests(unittest.TestCase):
         self.assertTrue(any("must not be identical" in error for error in errors))
         self.assertTrue(any("does not exist" in error for error in errors))
 
+    def test_accepts_rigid_bone_attachment_and_rig_parent(self):
+        scene = copy.deepcopy(self.example)
+        scene["armatures"] = [{
+            "id": "rig", "name": "Rig", "parent_id": scene["objects"][0]["id"],
+            "bones": [{"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]}]
+        }]
+        scene["objects"][1]["attach_to"] = "rig.root"
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_unknown_bone_attachment(self):
+        scene = copy.deepcopy(self.example)
+        scene["objects"][1]["attach_to"] = "missing.bone"
+        self.assertTrue(any("attach_to" in error for error in validate_scene(scene)))
+
+    def test_rejects_parent_and_bone_attachment_conflict(self):
+        scene = copy.deepcopy(self.example)
+        scene["armatures"] = [{
+            "id": "rig", "name": "Rig",
+            "bones": [{"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]}]
+        }]
+        scene["objects"][1]["attach_to"] = "rig.root"
+        self.assertTrue(any("cannot be combined" in error for error in validate_scene(scene)))
+
     def test_rejects_non_rotation_bone_action(self):
         scene = copy.deepcopy(self.example)
         scene["armatures"] = [{
