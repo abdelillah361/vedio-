@@ -1,7 +1,7 @@
 {
   "version": "0.1",
   "scene": {
-    "title": "A simple assembled character",
+    "title": "Assembled character with a generic armature",
     "duration_seconds": 3,
     "fps": 24
   },
@@ -260,6 +260,23 @@
         0
       ],
       "interpolation": "ease_in_out"
+    },
+    {
+      "target": "humanoid.left_upper_arm",
+      "type": "rotate",
+      "start_seconds": 0,
+      "end_seconds": 3,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        0,
+        -28
+      ],
+      "interpolation": "ease_in_out"
     }
   ],
   "lighting": [
@@ -295,6 +312,111 @@
         0.4,
         0.58,
         1
+      ]
+    }
+  ],
+  "armatures": [
+    {
+      "id": "humanoid",
+      "name": "Humanoid Armature",
+      "bones": [
+        {
+          "id": "root",
+          "head": [
+            0,
+            0.1,
+            0
+          ],
+          "tail": [
+            0,
+            1.2,
+            0
+          ]
+        },
+        {
+          "id": "spine",
+          "head": [
+            0,
+            1.2,
+            0
+          ],
+          "tail": [
+            0,
+            1.85,
+            0
+          ],
+          "parent_id": "root"
+        },
+        {
+          "id": "head",
+          "head": [
+            0,
+            1.85,
+            0
+          ],
+          "tail": [
+            0,
+            2.55,
+            0
+          ],
+          "parent_id": "spine"
+        },
+        {
+          "id": "left_upper_arm",
+          "head": [
+            -0.25,
+            1.75,
+            0
+          ],
+          "tail": [
+            -0.85,
+            1.45,
+            0
+          ],
+          "parent_id": "spine"
+        },
+        {
+          "id": "right_upper_arm",
+          "head": [
+            0.25,
+            1.75,
+            0
+          ],
+          "tail": [
+            0.85,
+            1.45,
+            0
+          ],
+          "parent_id": "spine"
+        },
+        {
+          "id": "left_thigh",
+          "head": [
+            -0.18,
+            0.85,
+            0
+          ],
+          "tail": [
+            -0.2,
+            0.4,
+            0
+          ],
+          "parent_id": "root"
+        },
+        {
+          "id": "right_thigh",
+          "head": [
+            0.18,
+            0.85,
+            0
+          ],
+          "tail": [
+            0.2,
+            0.4,
+            0
+          ],
+          "parent_id": "root"
+        }
       ]
     }
   ]
