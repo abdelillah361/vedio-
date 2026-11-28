@@ -1,0 +1,48 @@
+"""Unit tests for the v0.1 scene validator."""
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from text_to_cinema.validator import validate_scene
+
+
+EXAMPLE_PATH = Path(__file__).parents[1] / "examples" / "first_scene.json"
+
+
+class SceneValidatorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.example = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
+
+    def test_example_is_valid(self):
+        self.assertEqual(validate_scene(self.example), [])
+
+    def test_rejects_wrong_version(self):
+        scene = copy.deepcopy(self.example)
+        scene["version"] = "9.0"
+        self.assertTrue(any("version" in error for error in validate_scene(scene)))
+
+    def test_rejects_duplicate_object_ids(self):
+        scene = copy.deepcopy(self.example)
+        scene["objects"][1]["id"] = scene["objects"][0]["id"]
+        self.assertTrue(any("duplicate object id" in error for error in validate_scene(scene)))
+
+    def test_rejects_unknown_action_target(self):
+        scene = copy.deepcopy(self.example)
+        scene["actions"][0]["target"] = "missing"
+        self.assertTrue(any("actions[0].target" in error for error in validate_scene(scene)))
+
+    def test_rejects_invalid_color(self):
+        scene = copy.deepcopy(self.example)
+        scene["objects"][0]["material"]["color"] = [1.2, 0, 0]
+        self.assertTrue(any("material.color[0]" in error for error in validate_scene(scene)))
+
+    def test_rejects_action_past_scene_end(self):
+        scene = copy.deepcopy(self.example)
+        scene["actions"][0]["end_seconds"] = 9
+        self.assertTrue(any("cannot exceed" in error for error in validate_scene(scene)))
+
+
+if __name__ == "__main__":
+    unittest.main()
