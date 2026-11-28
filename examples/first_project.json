@@ -10,7 +10,8 @@
     {
       "id": "camera-move",
       "scene": "preview_camera_scene.json",
-      "transition": "cut"
+      "transition": "fade",
+      "transition_duration": 0.5
     }
   ]
 }
