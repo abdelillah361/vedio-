@@ -33,7 +33,7 @@ class CliTests(unittest.TestCase):
 
         def fake_ffmpeg(command, cwd=None, check=False, capture_output=False, text=False):
             if command[0] == "ffprobe":
-                return type("Result", (), {"returncode": 0, "stdout": "1.0\\n"})()
+                return type("Result", (), {"returncode": 0, "stdout": "1.0"})()
             Path(command[-1]).write_bytes(b"assembled-mp4")
             return type("Result", (), {"returncode": 0, "stdout": ""})()
 
