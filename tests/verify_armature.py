@@ -19,17 +19,22 @@ assert bone.rotation_mode == "XYZ", f"Expected XYZ rotation mode, got {bone.rota
 # Confirm keyframes target the intended pose bone rather than merely an object action.
 action = rig.animation_data.action
 paths = []
+rotation_curves = []
 if hasattr(action, "fcurves"):
-    paths = [curve.data_path for curve in action.fcurves]
+    all_curves = list(action.fcurves)
 else:
+    all_curves = []
     for layer in action.layers:
         for strip in layer.strips:
             for slot in action.slots:
                 bag = strip.channelbag(slot)
                 if bag:
-                    paths.extend(curve.data_path for curve in bag.fcurves)
+                    all_curves.extend(bag.fcurves)
+paths = [curve.data_path for curve in all_curves]
 expected_path = 'pose.bones["left_upper_arm"].rotation_euler'
-assert expected_path in paths, f"Missing bone rotation curves: {paths}"
+rotation_curves = [curve for curve in all_curves if curve.data_path == expected_path]
+assert rotation_curves, f"Missing bone rotation curves: {paths}"
+assert min(len(curve.keyframe_points) for curve in rotation_curves) >= 8, "Expected repeated motion keyframes on the arm"
 # Confirm actual vertex deformation from automatic skin weights.
 scene = bpy.context.scene
 left_arm = next(obj for obj in bpy.data.objects if obj.get("text_to_cinema_id") == "left_arm")
@@ -55,9 +60,12 @@ def evaluated_world_vertices(obj):
 
 scene.frame_set(scene.frame_start)
 bpy.context.view_layer.update()
+start_rotation = tuple(bone.rotation_euler)
 start_vertices = evaluated_world_vertices(left_arm)
 scene.frame_set(scene.frame_end)
 bpy.context.view_layer.update()
+end_rotation = tuple(bone.rotation_euler)
+assert max(abs(start_rotation[i] - end_rotation[i]) for i in range(3)) < 1e-4, "Two repeated motion cycles must return the arm to the starting pose"
 end_vertices = evaluated_world_vertices(left_arm)
 assert len(start_vertices) == len(end_vertices) and len(start_vertices) > 0, "Deformed mesh vertex count changed"
 deltas = [(end - start).length for start, end in zip(start_vertices, end_vertices)]
@@ -73,5 +81,5 @@ for object_id in ("torso", "head", "right_arm", "left_leg", "right_leg"):
 # A marker makes Blender-side assertion failures fail the surrounding shell step,
 # because Blender may otherwise return exit code 0 after a Python exception.
 marker = scene_path.with_name("armature_verified.ok")
-marker.write_text("7 bones; automatic skin weights and non-rigid vertex deformation verified\\n", encoding="utf-8")
-print("TEXT_TO_CINEMA_ARMATURE_OK: 7 bones, skinned body parts, non-rigid vertex deformation")
+marker.write_text("7 bones; automatic skin weights, non-rigid deformation, and 2 seamless motion cycles verified\\n", encoding="utf-8")
+print("TEXT_TO_CINEMA_ARMATURE_OK: 7 bones, skinned parts, deforming mesh, 2 seamless arm-wave cycles")
