@@ -317,6 +317,147 @@ def validate_scene(data: Any) -> list[str]:
         if action.get("interpolation") not in INTERPOLATIONS:
             errors.append(f"{path}.interpolation: must be one of {', '.join(sorted(INTERPOLATIONS))}")
 
+    # Validate reusable, data-only motion clips and their armature instances.
+    motion_clips = data.get("motion_clips", [])
+    motion_clip_map: dict[str, dict[str, Any]] = {}
+    if not isinstance(motion_clips, list):
+        errors.append("motion_clips: must be an array")
+        motion_clips = []
+    for ci, clip in enumerate(motion_clips):
+        cp = f"motion_clips[{ci}]"
+        if not _required_mapping(clip, cp, errors):
+            continue
+        clip_id = clip.get("id")
+        if not isinstance(clip_id, str) or not clip_id.strip():
+            errors.append(f"{cp}.id: must be a non-empty string")
+        elif clip_id in motion_clip_map:
+            errors.append(f"{cp}.id: duplicate motion clip id '{clip_id}'")
+        else:
+            motion_clip_map[clip_id] = clip
+
+        clip_duration = clip.get("duration_seconds")
+        valid_duration = _is_number(clip_duration) and 0 < clip_duration <= 300
+        if not valid_duration:
+            errors.append(f"{cp}.duration_seconds: must be between 0 and 300 seconds")
+        interpolation = clip.get("interpolation", "linear")
+        if interpolation not in INTERPOLATIONS:
+            errors.append(f"{cp}.interpolation: must be one of {', '.join(sorted(INTERPOLATIONS))}")
+
+        tracks = clip.get("tracks")
+        if not isinstance(tracks, list) or not tracks:
+            errors.append(f"{cp}.tracks: must be a non-empty array")
+            continue
+        if len(tracks) > 128:
+            errors.append(f"{cp}.tracks: cannot contain more than 128 tracks")
+        for ti, track in enumerate(tracks):
+            tp = f"{cp}.tracks[{ti}]"
+            if not _required_mapping(track, tp, errors):
+                continue
+            bone_id = track.get("bone_id")
+            if not isinstance(bone_id, str) or not bone_id.strip():
+                errors.append(f"{tp}.bone_id: must be a non-empty bone id")
+            if track.get("type") not in ACTION_TYPES:
+                errors.append(f"{tp}.type: must be one of {', '.join(sorted(ACTION_TYPES))}")
+            keyframes = track.get("keyframes")
+            if not isinstance(keyframes, list) or len(keyframes) < 2:
+                errors.append(f"{tp}.keyframes: must contain at least 2 keyframes")
+                continue
+            if len(keyframes) > 1000:
+                errors.append(f"{tp}.keyframes: cannot contain more than 1000 keyframes")
+            previous_time = None
+            first_value = None
+            last_value = None
+            for ki, keyframe in enumerate(keyframes):
+                kp = f"{tp}.keyframes[{ki}]"
+                if not _required_mapping(keyframe, kp, errors):
+                    continue
+                key_time = keyframe.get("time_seconds")
+                valid_time = _is_number(key_time) and key_time >= 0
+                if not valid_time:
+                    errors.append(f"{kp}.time_seconds: must be a finite number >= 0")
+                elif valid_duration and key_time > clip_duration + 1e-8:
+                    errors.append(f"{kp}.time_seconds: cannot exceed clip duration")
+                elif previous_time is not None and key_time <= previous_time:
+                    errors.append(f"{kp}.time_seconds: keyframes must be in strictly increasing order")
+                if valid_time:
+                    previous_time = key_time
+                value = keyframe.get("value")
+                _vector(value, f"{kp}.value", errors)
+                if isinstance(value, list) and len(value) == VECTOR_LENGTH and all(_is_number(x) for x in value):
+                    if ki == 0:
+                        first_value = value
+                    if ki == len(keyframes) - 1:
+                        last_value = value
+            first_time = keyframes[0].get("time_seconds") if isinstance(keyframes[0], dict) else None
+            last_time = keyframes[-1].get("time_seconds") if isinstance(keyframes[-1], dict) else None
+            if _is_number(first_time) and abs(first_time) > 1e-8:
+                errors.append(f"{tp}.keyframes: first keyframe must start at 0 seconds")
+            if valid_duration and _is_number(last_time) and abs(last_time - clip_duration) > 1e-8:
+                errors.append(f"{tp}.keyframes: last keyframe must end at clip duration")
+
+    motion_instances = data.get("motion_instances", [])
+    if not isinstance(motion_instances, list):
+        errors.append("motion_instances: must be an array")
+        motion_instances = []
+    instance_ids: set[str] = set()
+    scene_duration = scene.get("duration_seconds") if isinstance(scene, dict) else None
+    for ii, instance in enumerate(motion_instances):
+        ip = f"motion_instances[{ii}]"
+        if not _required_mapping(instance, ip, errors):
+            continue
+        instance_id = instance.get("id")
+        if not isinstance(instance_id, str) or not instance_id.strip():
+            errors.append(f"{ip}.id: must be a non-empty string")
+        elif instance_id in instance_ids:
+            errors.append(f"{ip}.id: duplicate motion instance id '{instance_id}'")
+        else:
+            instance_ids.add(instance_id)
+
+        clip_id = instance.get("clip_id")
+        clip = motion_clip_map.get(clip_id) if isinstance(clip_id, str) else None
+        if clip is None:
+            errors.append(f"{ip}.clip_id: must reference an existing motion clip")
+        rig_id = instance.get("rig_id")
+        if not isinstance(rig_id, str) or rig_id not in armature_bones:
+            errors.append(f"{ip}.rig_id: must reference an existing armature id")
+        start = instance.get("start_seconds")
+        speed = instance.get("speed", 1.0)
+        repeat_count = instance.get("repeat_count", 1)
+        valid_start = _is_number(start) and start >= 0
+        valid_speed = _is_number(speed) and 0.1 <= speed <= 4
+        valid_repeat = isinstance(repeat_count, int) and not isinstance(repeat_count, bool) and 1 <= repeat_count <= 100
+        if not valid_start:
+            errors.append(f"{ip}.start_seconds: must be a finite number >= 0")
+        if not valid_speed:
+            errors.append(f"{ip}.speed: must be between 0.1 and 4")
+        if not valid_repeat:
+            errors.append(f"{ip}.repeat_count: must be an integer from 1 to 100")
+        if clip is not None and valid_start and valid_speed and valid_repeat:
+            clip_duration = clip.get("duration_seconds")
+            if _is_number(clip_duration) and isinstance(scene_duration, (int, float)) and start + clip_duration * repeat_count / speed > scene_duration + 1e-8:
+                errors.append(f"{ip}: repeated motion exceeds scene.duration_seconds")
+            tracks = clip.get("tracks", [])
+            if isinstance(rig_id, str) and rig_id in armature_bones and isinstance(tracks, list):
+                for ti, track in enumerate(tracks):
+                    if not isinstance(track, dict):
+                        continue
+                    bone_id = track.get("bone_id")
+                    if not isinstance(bone_id, str) or bone_id not in armature_bones[rig_id]:
+                        errors.append(f"{ip}.clip_id: track {ti} targets bone '{bone_id}' which does not exist in rig '{rig_id}'")
+            if repeat_count > 1 and isinstance(tracks, list):
+                for ti, track in enumerate(tracks):
+                    if not isinstance(track, dict):
+                        continue
+                    keyframes = track.get("keyframes")
+                    if not isinstance(keyframes, list) or len(keyframes) < 2:
+                        continue
+                    first = keyframes[0].get("value") if isinstance(keyframes[0], dict) else None
+                    last = keyframes[-1].get("value") if isinstance(keyframes[-1], dict) else None
+                    if (isinstance(first, list) and isinstance(last, list) and len(first) == VECTOR_LENGTH and len(last) == VECTOR_LENGTH
+                            and all(_is_number(x) for x in first + last)
+                            and any(abs(first[k] - last[k]) > 1e-6 for k in range(VECTOR_LENGTH))):
+                        errors.append(f"{ip}.clip_id: track {ti} must end at its starting value for seamless repetition")
+
     lighting = data["lighting"]
     if not isinstance(lighting, list):
         errors.append("lighting: must be an array")
