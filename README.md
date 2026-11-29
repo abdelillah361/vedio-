@@ -149,7 +149,7 @@ The current deterministic method ranks deform bones by distance from each vertex
 
 ### Reusable motion clips
 
-A scene can define reusable `motion_clips` and place them on a rig with `motion_instances`. Each track targets a bone and contains time-stamped transform vectors. Instances support speed adjustment, repetition, and an optional `bone_map` for mapping a clip's source bone IDs to differently named target-rig bones. This is name remapping only; rigs still need compatible bone orientations and proportions. A repeated clip must start and end at the same value on every track, and the full playback must fit inside the scene duration.
+A scene can define reusable `motion_clips` and place them on a rig with `motion_instances`. Each track targets a bone and contains time-stamped transform vectors. Instances support speed adjustment, repetition, source-to-target bone mapping, and optional per-bone `rotation_offsets_degrees`. These offsets are composed with source rotations as quaternions, allowing manual calibration of differing local bone orientations. This is not automatic anatomical retargeting: proportions, joint correspondence, and arbitrary skeleton differences still require additional work. A repeated clip must start and end at the same value on every track, and the full playback must fit inside the scene duration.
 
 ```json
 "motion_clips": [{
