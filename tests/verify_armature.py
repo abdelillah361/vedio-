@@ -1,6 +1,7 @@
 """Blender-side integration check for the generic armature example."""
 import bpy
 import sys
+import math
 from pathlib import Path
 from mathutils import Vector
 
@@ -104,7 +105,7 @@ deltas = [(middle - start).length for start, middle in zip(start_vertices, middl
 assert max(deltas) > 0.05, f"Skin modifier did not deform vertices enough: max delta={max(deltas)}"
 # The example's arm is a separate limb segment and is expected to move nearly rigidly.
 # Exercise non-uniform blending with a temporary mesh that crosses the shoulder joint.
-from text_to_cinema.blender_bridge import apply_automatic_skin
+from text_to_cinema.blender_bridge import apply_automatic_skin, apply_motion_instances
 probe_vertices = []
 for y in (1.35, 1.55, 1.75, 1.95):
     for x in (-0.95, -0.75, -0.55, -0.35, -0.15):
@@ -135,6 +136,38 @@ probe_deltas = [(middle - start).length for start, middle in zip(probe_start, pr
 assert max(probe_deltas) > 0.05, f"Joint-spanning skinned mesh did not deform: max delta={max(probe_deltas)}"
 assert max(probe_deltas) - min(probe_deltas) > 0.01, f"Expected non-uniform deformation across shoulder joint, got range {min(probe_deltas)}..{max(probe_deltas)}"
 
+# Verify calibrated motion retargeting: a differently named source channel
+# maps to the target bone and composes a 15-degree local-space correction.
+retarget_clip = [{
+    "id": "retarget_probe",
+    "duration_seconds": 0.5,
+    "interpolation": "linear",
+    "tracks": [{
+        "bone_id": "source_upper_arm",
+        "type": "rotate",
+        "keyframes": [
+            {"time_seconds": 0.0, "value": [0.0, 0.0, 0.0]},
+            {"time_seconds": 0.5, "value": [0.0, 0.0, 10.0]},
+        ],
+    }],
+}]
+retarget_instance = [{
+    "id": "retarget_probe_instance",
+    "clip_id": "retarget_probe",
+    "rig_id": "humanoid",
+    "start_seconds": 2.0,
+    "bone_map": {"source_upper_arm": "right_upper_arm"},
+    "rotation_offsets_degrees": {"source_upper_arm": [0.0, 0.0, 15.0]},
+}]
+apply_motion_instances(retarget_clip, retarget_instance, {"humanoid": rig}, scene.render.fps)
+retarget_end_frame = round((2.0 + 0.5) * scene.render.fps) + 1
+scene.frame_set(retarget_end_frame)
+bpy.context.view_layer.update()
+retargeted_degrees = math.degrees(rig.pose.bones["right_upper_arm"].rotation_euler.z)
+assert abs(retargeted_degrees - 25.0) < 1e-3, (
+    f"Expected mapped 10-degree source rotation plus 15-degree correction, got {retargeted_degrees}"
+)
+
 # Check the other body parts are also skinned, not just the animated arm.
 for object_id in ("torso", "head", "right_arm", "left_leg", "right_leg"):
     mesh_obj = next(obj for obj in bpy.data.objects if obj.get("text_to_cinema_id") == object_id)
@@ -144,5 +177,5 @@ for object_id in ("torso", "head", "right_arm", "left_leg", "right_leg"):
 # A marker makes Blender-side assertion failures fail the surrounding shell step,
 # because Blender may otherwise return exit code 0 after a Python exception.
 marker = scene_path.with_name("armature_verified.ok")
-marker.write_text("7 bones; automatic skin weights, non-rigid deformation, and 2 seamless motion cycles verified\\n", encoding="utf-8")
-print("TEXT_TO_CINEMA_ARMATURE_OK: 7 bones, skinned parts, deforming mesh, 2 seamless arm-wave cycles")
+marker.write_text("7 bones; automatic skin weights, non-rigid deformation, 2 seamless cycles, and calibrated bone retargeting verified\\n", encoding="utf-8")
+print("TEXT_TO_CINEMA_ARMATURE_OK: skinned rig, deforming joint, seamless motion, calibrated bone retargeting")
