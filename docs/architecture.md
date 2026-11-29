@@ -20,7 +20,7 @@ The core project must not require a paid AI API. Users may create JSON manually 
 - v0.3: Blender integration, primitive geometry, object/camera animation, and MP4 export.
 - v0.4: imported GLB/GLTF assets, richer material controls, and environment building.
 - v0.5: transitions, camera rigs, and a timeline editor/model.
-- v0.6: skeletal character rigs, reusable motion clips, and animation retargeting.
+- v0.6: skeletal rigs, reusable motion clips, source-to-target bone mapping, and manually calibrated local rotation offsets. Automatic anatomical retargeting across arbitrary skeletons remains future work.
 - v0.7: audio, sound design, captions, and final video assembly.
 - Later: optional local AI adapters; the core renderer remains usable without paid APIs.
 
@@ -30,6 +30,7 @@ The core project must not require a paid AI API. Users may create JSON manually 
 - Camera transform animation: move and rotate via the special `camera` target.
 - Object-tracking camera constraint via `camera.target_id`.
 - Parent-child object hierarchies for assembling simple articulated characters.
+- Reusable bone-motion clips with speed/repeat controls, explicit bone mapping, and quaternion-composed local rotation corrections.
 - Depth of field, emissive materials, and adjustable world illumination.
 - Multi-shot projects with ordered scenes and hard-cut assembly through FFmpeg.
 - Blender rendering to H.264 MP4, with low-resolution previews.
