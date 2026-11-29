@@ -288,7 +288,8 @@ def apply_automatic_skin(root, rig, skin_spec: dict) -> int:
             if existing:
                 mesh_obj.vertex_groups.remove(existing)
             group = mesh_obj.vertex_groups.new(name=bone_name)
-            group.add(indices, weights, "REPLACE")
+            for vertex_index, weight in zip(indices, weights):
+                group.add([vertex_index], float(weight), "REPLACE")
 
         modifier = mesh_obj.modifiers.new(name="TTC Armature Deform", type="ARMATURE")
         modifier.object = rig
