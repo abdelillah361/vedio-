@@ -164,6 +164,38 @@ def create_light(index: int, spec: dict):
     return obj
 
 
+def _set_keyframe_interpolation(animation_owner, data_path: str, mode: str) -> None:
+    """Apply interpolation only to the requested property curve."""
+    if not animation_owner.animation_data or not animation_owner.animation_data.action:
+        return
+    animation = animation_owner.animation_data.action
+    curve_groups = []
+    if hasattr(animation, "fcurves"):
+        curve_groups.append(animation.fcurves)
+    else:
+        # Blender 5.x uses layered Actions and Channelbags.
+        for layer in animation.layers:
+            for strip in layer.strips:
+                for slot in animation.slots:
+                    channelbag = strip.channelbag(slot)
+                    if channelbag:
+                        curve_groups.append(channelbag.fcurves)
+    for curves in curve_groups:
+        for curve in curves:
+            if curve.data_path != data_path:
+                continue
+            for key in curve.keyframe_points:
+                if mode == "linear":
+                    key.interpolation = "LINEAR"
+                else:
+                    key.interpolation = "SINE"
+                    key.easing = {
+                        "ease_in": "EASE_IN",
+                        "ease_out": "EASE_OUT",
+                        "ease_in_out": "EASE_IN_OUT",
+                    }[mode]
+
+
 def animate_object(obj, action: dict, fps: int):
     start_frame = round(float(action["start_seconds"]) * fps) + 1
     end_frame = round(float(action["end_seconds"]) * fps) + 1
@@ -185,33 +217,49 @@ def animate_object(obj, action: dict, fps: int):
     set_vector(obj, property_name, end_values)
     obj.keyframe_insert(data_path=property_name, frame=end_frame)
 
-    mode = action["interpolation"]
     animation_owner = obj if hasattr(obj, "animation_data") else obj.id_data
-    if animation_owner.animation_data and animation_owner.animation_data.action:
-        animation = animation_owner.animation_data.action
-        curve_groups = []
-        if hasattr(animation, "fcurves"):
-            curve_groups.append(animation.fcurves)
-        else:
-            # Blender 5.x uses layered Actions and Channelbags.
-            for layer in animation.layers:
-                for strip in layer.strips:
-                    for slot in animation.slots:
-                        channelbag = strip.channelbag(slot)
-                        if channelbag:
-                            curve_groups.append(channelbag.fcurves)
-        for curves in curve_groups:
-            for curve in curves:
-                for key in curve.keyframe_points:
-                    if mode == "linear":
-                        key.interpolation = "LINEAR"
-                    else:
-                        key.interpolation = "SINE"
-                        key.easing = {
-                            "ease_in": "EASE_IN",
-                            "ease_out": "EASE_OUT",
-                            "ease_in_out": "EASE_IN_OUT",
-                        }[mode]
+    data_path = obj.path_from_id(property_name) if hasattr(obj, "path_from_id") else property_name
+    _set_keyframe_interpolation(animation_owner, data_path, action["interpolation"])
+
+
+def apply_motion_instances(motion_clips: list[dict], motion_instances: list[dict],
+                           armatures_by_id: dict, fps: int) -> None:
+    """Bake reusable clip tracks onto Blender pose bones at their instance times."""
+    clips_by_id = {clip["id"]: clip for clip in motion_clips}
+    property_names = {
+        "move": "location",
+        "rotate": "rotation_euler",
+        "scale": "scale",
+    }
+    for instance in motion_instances:
+        clip = clips_by_id[instance["clip_id"]]
+        rig = armatures_by_id[instance["rig_id"]]
+        start_seconds = float(instance["start_seconds"])
+        speed = float(instance.get("speed", 1.0))
+        repeat_count = int(instance.get("repeat_count", 1))
+        clip_duration = float(clip["duration_seconds"])
+        interpolation = clip.get("interpolation", "linear")
+        for track in clip["tracks"]:
+            bone = rig.pose.bones[track["bone_id"]]
+            action_type = track["type"]
+            property_name = property_names[action_type]
+            if action_type == "rotate":
+                bone.rotation_mode = "XYZ"
+            for repeat_index in range(repeat_count):
+                cycle_offset = repeat_index * clip_duration
+                for keyframe in track["keyframes"]:
+                    elapsed = (cycle_offset + float(keyframe["time_seconds"])) / speed
+                    frame = round((start_seconds + elapsed) * fps) + 1
+                    values = keyframe["value"]
+                    if action_type == "rotate":
+                        values = [math.radians(value) for value in values]
+                    set_vector(bone, property_name, values)
+                    bone.keyframe_insert(data_path=property_name, frame=frame)
+            _set_keyframe_interpolation(
+                bone.id_data,
+                bone.path_from_id(property_name),
+                interpolation,
+            )
 
 
 def create_armature(spec: dict):
@@ -414,6 +462,12 @@ def build(document: dict, output_path: Path, *, preview: bool = False, asset_dir
             animate_object(armatures_by_id[rig_id].pose.bones[bone_id], action, fps)
         else:
             animate_object(objects_by_id[target], action, fps)
+    apply_motion_instances(
+        document.get("motion_clips", []),
+        document.get("motion_instances", []),
+        armatures_by_id,
+        fps,
+    )
 
     scene.frame_set(1)
     output_path.parent.mkdir(parents=True, exist_ok=True)
