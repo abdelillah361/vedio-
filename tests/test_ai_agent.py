@@ -66,6 +66,22 @@ class OllamaAgentTests(unittest.TestCase):
         self.assertEqual(result, VALID_SCENE)
         self.assertEqual(replies, [])
 
+    def test_repairs_malformed_field_types_without_crashing(self):
+        invalid = dict(VALID_SCENE)
+        invalid["objects"] = [{"shape": []}]
+        replies = [
+            FakeResponse({"message": {"content": json.dumps(invalid)}}),
+            FakeResponse({"message": {"content": json.dumps(VALID_SCENE)}}),
+        ]
+
+        result = generate_scene(
+            "A simple test scene",
+            opener=lambda *_args, **_kwargs: replies.pop(0),
+            repair_attempts=1,
+        )
+        self.assertEqual(result, VALID_SCENE)
+        self.assertEqual(replies, [])
+
     def test_rejects_scene_when_repair_attempts_are_exhausted(self):
         invalid = dict(VALID_SCENE)
         invalid["version"] = "9.0"
