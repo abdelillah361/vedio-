@@ -426,6 +426,39 @@
           "parent_id": "root"
         }
       ]
+    },
+    {
+      "id": "alternate_named_rig",
+      "name": "Alternate Naming Armature",
+      "bones": [
+        {
+          "id": "root",
+          "head": [
+            0,
+            0.1,
+            0
+          ],
+          "tail": [
+            0,
+            1.2,
+            0
+          ]
+        },
+        {
+          "id": "arm_L",
+          "head": [
+            -0.25,
+            1.75,
+            0
+          ],
+          "tail": [
+            -0.85,
+            1.45,
+            0
+          ],
+          "parent_id": "root"
+        }
+      ]
     }
   ],
   "motion_clips": [
@@ -491,6 +524,17 @@
       "start_seconds": 0,
       "speed": 1,
       "repeat_count": 2
+    },
+    {
+      "id": "arm_wave_on_alternate_rig",
+      "clip_id": "arm_wave",
+      "rig_id": "alternate_named_rig",
+      "start_seconds": 0.1,
+      "speed": 1,
+      "repeat_count": 1,
+      "bone_map": {
+        "left_upper_arm": "arm_L"
+      }
     }
   ]
 }
