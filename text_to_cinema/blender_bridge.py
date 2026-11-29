@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 
 
 def arguments_after_separator() -> list[str]:
@@ -240,6 +240,7 @@ def apply_motion_instances(motion_clips: list[dict], motion_instances: list[dict
         clip_duration = float(clip["duration_seconds"])
         interpolation = clip.get("interpolation", "linear")
         bone_map = instance.get("bone_map", {})
+        rotation_offsets = instance.get("rotation_offsets_degrees", {})
         for track in clip["tracks"]:
             target_bone_id = bone_map.get(track["bone_id"], track["bone_id"])
             bone = rig.pose.bones[target_bone_id]
@@ -254,7 +255,22 @@ def apply_motion_instances(motion_clips: list[dict], motion_instances: list[dict
                     frame = round((start_seconds + elapsed) * fps) + 1
                     values = keyframe["value"]
                     if action_type == "rotate":
-                        values = [math.radians(value) for value in values]
+                        source_rotation = Euler(
+                            tuple(math.radians(float(value)) for value in values),
+                            "XYZ",
+                        )
+                        offset_values = rotation_offsets.get(track["bone_id"], (0.0, 0.0, 0.0))
+                        offset_rotation = Euler(
+                            tuple(math.radians(float(value)) for value in offset_values),
+                            "XYZ",
+                        )
+                        # Compose the calibration offset as a quaternion to avoid
+                        # fragile component-wise Euler addition near gimbal angles.
+                        target_rotation = (
+                            offset_rotation.to_quaternion()
+                            @ source_rotation.to_quaternion()
+                        ).to_euler("XYZ")
+                        values = [target_rotation.x, target_rotation.y, target_rotation.z]
                     set_vector(bone, property_name, values)
                     bone.keyframe_insert(data_path=property_name, frame=frame)
             _set_keyframe_interpolation(
