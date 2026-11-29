@@ -149,7 +149,7 @@ The current deterministic method ranks deform bones by distance from each vertex
 
 ### Reusable motion clips
 
-A scene can define reusable `motion_clips` and place them on a rig with `motion_instances`. Each track targets a bone and contains time-stamped transform vectors. Instances support speed adjustment and repetition. A repeated clip must start and end at the same value on every track, and the full playback must fit inside the scene duration.
+A scene can define reusable `motion_clips` and place them on a rig with `motion_instances`. Each track targets a bone and contains time-stamped transform vectors. Instances support speed adjustment, repetition, and an optional `bone_map` for mapping a clip's source bone IDs to differently named target-rig bones. This is name remapping only; rigs still need compatible bone orientations and proportions. A repeated clip must start and end at the same value on every track, and the full playback must fit inside the scene duration.
 
 ```json
 "motion_clips": [{
@@ -171,6 +171,7 @@ A scene can define reusable `motion_clips` and place them on a rig with `motion_
   "clip_id": "arm_wave",
   "rig_id": "humanoid",
   "start_seconds": 0,
+  "bone_map": {"left_upper_arm": "arm_L"},
   "speed": 1,
   "repeat_count": 2
 }]
