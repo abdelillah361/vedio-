@@ -164,9 +164,9 @@ text-to-cinema render-project examples/first_project.json --preview --output out
 1. ثبّت Ollama وشغّل خادمه.
 2. نزّل النموذج المحلي، مثلاً qwen2.5:1.5b.
 3. شغّل الأمر:
-   \`\`\`bash
+   ```bash
    text-to-cinema generate "A small medieval village at sunrise" --provider ollama --render --preview
-   \`\`\`
+   ```
 
 التشغيل المحلي لا يفرض رسوماً لكل رمز، لكنه يعتمد على قدرة جهازك وحجم النموذج. لا يشغّل GitHub Actions هذا المسار المحلي في سير العمل السحابي الجديد.
 
