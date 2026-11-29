@@ -194,6 +194,32 @@
             "type": "string",
             "minLength": 3,
             "description": "Optional rigid attachment target in rig_id.bone_id form."
+          },
+          "skin": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "armature_id"
+            ],
+            "properties": {
+              "armature_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "max_influences": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8,
+                "default": 4
+              },
+              "falloff": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 8,
+                "default": 2
+              }
+            },
+            "description": "Optional automatic vertex weights and armature deformation."
           }
         }
       }
