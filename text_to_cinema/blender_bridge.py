@@ -27,6 +27,24 @@ def set_vector(obj, property_name: str, values: list[float]) -> None:
     setattr(obj, property_name, tuple(float(value) for value in values))
 
 
+def y_up_look_at(direction: Vector):
+    """Return a Blender rotation whose local -Z tracks forward and local Y is world-up."""
+    forward = Vector(direction)
+    if forward.length <= 1e-12:
+        raise ValueError("Look-at direction must not be zero")
+    forward.normalize()
+    world_up = Vector((0.0, 1.0, 0.0))
+    right = forward.cross(world_up)
+    if right.length <= 1e-8:
+        world_up = Vector((0.0, 0.0, 1.0))
+        right = forward.cross(world_up)
+    right.normalize()
+    camera_up = right.cross(forward).normalized()
+    # Matrix rows are transposed so the basis vectors become local X/Y/Z columns.
+    rotation_matrix = Matrix((right, camera_up, -forward)).transposed()
+    return rotation_matrix.to_quaternion()
+
+
 def make_material(name: str, spec: dict):
     material = bpy.data.materials.new(name=name)
     material.diffuse_color = (*[float(v) for v in spec["color"]], 1.0)
@@ -109,7 +127,7 @@ def create_camera(spec: dict):
     camera.name = "TTC Camera"
     target = Vector(spec["look_at"])
     direction = target - camera.location
-    camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    camera.rotation_euler = y_up_look_at(direction).to_euler()
     camera.data.type = "PERSP"
     camera.data.lens = float(spec["focal_length_mm"])
     depth = spec.get("depth_of_field")
@@ -142,7 +160,7 @@ def create_light(index: int, spec: dict):
     if "target" in spec:
         direction = Vector(spec["target"]) - obj.location
         if direction.length > 0:
-            obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+            obj.rotation_euler = y_up_look_at(direction).to_euler()
     return obj
 
 
