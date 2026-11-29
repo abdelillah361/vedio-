@@ -4,6 +4,13 @@ import sys
 from pathlib import Path
 from mathutils import Vector
 
+# Blender runs its own Python interpreter and may not inherit the editable
+# installation's site-packages path. Add the repository root so the same
+# source package can be imported reliably in local and CI Blender sessions.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if len(args) != 1:
     raise SystemExit("Usage: blender --background scene.blend --python verify_armature.py -- scene.blend")
