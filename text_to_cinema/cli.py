@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -10,7 +11,7 @@ from pathlib import Path
 
 from .validator import load_and_validate
 from .project import load_and_validate_project
-from .ai_agent import DEFAULT_MODEL, DEFAULT_OLLAMA_HOST, generate_scene
+from .ai_agent import DEFAULT_MODEL, DEFAULT_OLLAMA_HOST, generate_scene, generate_scene_cloud
 
 
 def _validate_file(path: str) -> bool:
@@ -168,13 +169,24 @@ def _run_project(args) -> int:
 
 def _generate_scene(args) -> int:
     try:
-        scene_data = generate_scene(
-            args.prompt,
-            model=args.model,
-            host=args.host,
-            timeout=args.timeout,
-            repair_attempts=args.repair_attempts,
-        )
+        if args.provider in ("deepseek", "kimi"):
+            key_name = "DEEPSEEK_API_KEY" if args.provider == "deepseek" else "MOONSHOT_API_KEY"
+            scene_data = generate_scene_cloud(
+                args.prompt,
+                provider=args.provider,
+                model=args.model,
+                api_key=os.environ.get(key_name, ""),
+                timeout=args.timeout,
+                repair_attempts=args.repair_attempts,
+            )
+        else:
+            scene_data = generate_scene(
+                args.prompt,
+                model=args.model or DEFAULT_MODEL,
+                host=args.host,
+                timeout=args.timeout,
+                repair_attempts=args.repair_attempts,
+            )
     except (RuntimeError, ValueError) as exc:
         print(f"Scene generation failed: {exc}", file=sys.stderr)
         return 1
@@ -249,10 +261,11 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     generate_parser = subparsers.add_parser(
-        "generate", help="generate a validated scene from a prompt using local Ollama"
+        "generate", help="generate a validated scene using Ollama, DeepSeek Flash, or Kimi K3.1 Pro"
     )
     generate_parser.add_argument("prompt", help="natural-language scene description")
-    generate_parser.add_argument("--model", default=DEFAULT_MODEL, help="local Ollama model name")
+    generate_parser.add_argument("--provider", choices=("ollama", "deepseek", "kimi"), default="ollama", help="AI provider")
+    generate_parser.add_argument("--model", default=None, help="optional provider model override")
     generate_parser.add_argument("--host", default=DEFAULT_OLLAMA_HOST, help="Ollama server URL")
     generate_parser.add_argument("--timeout", type=float, default=240, help="request timeout in seconds")
     generate_parser.add_argument(
