@@ -242,6 +242,32 @@ def validate_scene(data: Any) -> list[str]:
                 visited.add(current)
                 current = parents[current]
 
+    # Validate optional automatic mesh skinning against an existing rig.
+    for index, obj in enumerate(objects):
+        if not isinstance(obj, dict) or "skin" not in obj:
+            continue
+        path = f"objects[{index}].skin"
+        skin = obj.get("skin")
+        if not _required_mapping(skin, path, errors):
+            continue
+        armature_id = skin.get("armature_id")
+        if not isinstance(armature_id, str) or armature_id not in armature_bones:
+            errors.append(f"{path}.armature_id: must reference an existing armature id")
+        max_influences = skin.get("max_influences", 4)
+        if not isinstance(max_influences, int) or isinstance(max_influences, bool) or not 1 <= max_influences <= 8:
+            errors.append(f"{path}.max_influences: must be an integer from 1 to 8")
+        falloff = skin.get("falloff", 2.0)
+        if not _is_number(falloff) or not 0.1 <= falloff <= 8:
+            errors.append(f"{path}.falloff: must be between 0.1 and 8")
+        if obj.get("attach_to") is not None:
+            errors.append(f"{path}: cannot be combined with attach_to")
+        if obj.get("parent_id") is not None:
+            errors.append(f"{path}: cannot be combined with parent_id")
+        if isinstance(armature_id, str):
+            rig_spec = next((rig for rig in armatures if isinstance(rig, dict) and rig.get("id") == armature_id), None)
+            if rig_spec and rig_spec.get("parent_id") == obj.get("id"):
+                errors.append(f"{path}: the armature cannot be parented to the mesh it deforms")
+
     # Validate optional rigid object-to-bone attachments.
     for index, obj in enumerate(objects):
         if not isinstance(obj, dict) or "attach_to" not in obj:
@@ -269,8 +295,8 @@ def validate_scene(data: Any) -> list[str]:
             errors.append(f"{path}.target: must reference an object, camera, or armature bone as rig_id.bone_id")
         if target == "camera" and action.get("type") == "scale":
             errors.append(f"{path}.type: camera scale actions are not supported")
-        if is_bone_target and action.get("type") != "rotate":
-            errors.append(f"{path}.type: armature bone actions currently support rotate only")
+        if is_bone_target and action.get("type") not in ACTION_TYPES:
+            errors.append(f"{path}.type: armature bone actions support move, rotate, and scale")
         if action.get("type") not in ACTION_TYPES:
             errors.append(f"{path}.type: must be one of {', '.join(sorted(ACTION_TYPES))}")
         start, end = action.get("start_seconds"), action.get("end_seconds")
