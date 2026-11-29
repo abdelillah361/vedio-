@@ -437,13 +437,38 @@ def validate_scene(data: Any) -> list[str]:
             if _is_number(clip_duration) and isinstance(scene_duration, (int, float)) and start + clip_duration * repeat_count / speed > scene_duration + 1e-8:
                 errors.append(f"{ip}: repeated motion exceeds scene.duration_seconds")
             tracks = clip.get("tracks", [])
+            raw_bone_map = instance.get("bone_map", {})
+            if not isinstance(raw_bone_map, dict):
+                errors.append(f"{ip}.bone_map: must be an object mapping clip bone ids to target bone ids")
+                bone_map = {}
+            else:
+                bone_map = raw_bone_map
+                clip_bone_ids = {
+                    track.get("bone_id") for track in tracks
+                    if isinstance(track, dict) and isinstance(track.get("bone_id"), str)
+                } if isinstance(tracks, list) else set()
+                for source_bone_id, target_bone_id in bone_map.items():
+                    if source_bone_id not in clip_bone_ids:
+                        errors.append(f"{ip}.bone_map.{source_bone_id}: source bone is not used by the referenced clip")
+                    if not isinstance(target_bone_id, str) or not target_bone_id.strip():
+                        errors.append(f"{ip}.bone_map.{source_bone_id}: target bone id must be a non-empty string")
+
             if isinstance(rig_id, str) and rig_id in armature_bones and isinstance(tracks, list):
+                mapped_channels: set[tuple[str, str]] = set()
                 for ti, track in enumerate(tracks):
                     if not isinstance(track, dict):
                         continue
-                    bone_id = track.get("bone_id")
-                    if not isinstance(bone_id, str) or bone_id not in armature_bones[rig_id]:
-                        errors.append(f"{ip}.clip_id: track {ti} targets bone '{bone_id}' which does not exist in rig '{rig_id}'")
+                    source_bone_id = track.get("bone_id")
+                    target_bone_id = bone_map.get(source_bone_id, source_bone_id) if isinstance(source_bone_id, str) else source_bone_id
+                    if not isinstance(target_bone_id, str) or target_bone_id not in armature_bones[rig_id]:
+                        errors.append(f"{ip}.clip_id: track {ti} targets bone '{target_bone_id}' which does not exist in rig '{rig_id}' (source clip bone '{source_bone_id}')")
+                        continue
+                    transform_type = track.get("type")
+                    if isinstance(transform_type, str):
+                        channel = (target_bone_id, transform_type)
+                        if channel in mapped_channels:
+                            errors.append(f"{ip}.bone_map: multiple clip tracks target '{target_bone_id}' with transform '{transform_type}'")
+                        mapped_channels.add(channel)
             if repeat_count > 1 and isinstance(tracks, list):
                 for ti, track in enumerate(tracks):
                     if not isinstance(track, dict):
