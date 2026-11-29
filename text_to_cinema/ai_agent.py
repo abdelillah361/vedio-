@@ -184,3 +184,127 @@ def generate_scene(
 
     details = "\n".join(f"- {error}" for error in (errors or []))
     raise ValueError(f"The generated scene did not pass validation after {repair_attempts + 1} attempt(s):\n{details}")
+
+
+CLOUD_PROVIDERS = {
+    "deepseek": {
+        "url": "https://api.deepseek.com/chat/completions",
+        "model": "deepseek-flash",
+        "key_name": "DEEPSEEK_API_KEY",
+    },
+    "kimi": {
+        "url": "https://api.moonshot.ai/v1/chat/completions",
+        "model": "kimi-k3.1-pro",
+        "key_name": "MOONSHOT_API_KEY",
+    },
+}
+
+
+def generate_scene_cloud(
+    prompt: str,
+    *,
+    provider: str,
+    api_key: str,
+    model: str | None = None,
+    timeout: float = 600,
+    repair_attempts: int = 1,
+    opener: Callable[..., Any] | None = None,
+) -> dict[str, Any]:
+    """Generate and validate a scene with a cloud provider API.
+
+    Supported providers are DeepSeek Flash and Kimi K3.1 Pro. The API key
+    must be supplied by the caller and must never be committed to the repo.
+    """
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("Prompt must be a non-empty string.")
+    if len(prompt) > MAX_PROMPT_CHARS:
+        raise ValueError(f"Prompt is too long (maximum {MAX_PROMPT_CHARS} characters).")
+    if provider not in CLOUD_PROVIDERS:
+        raise ValueError("provider must be deepseek or kimi.")
+    if not isinstance(api_key, str) or not api_key.strip():
+        raise RuntimeError("An API key is required for the selected cloud provider.")
+    if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout <= 0:
+        raise ValueError("Timeout must be greater than zero.")
+    if not isinstance(repair_attempts, int) or isinstance(repair_attempts, bool) or not 0 <= repair_attempts <= 2:
+        raise ValueError("repair_attempts must be an integer from 0 to 2.")
+
+    config = CLOUD_PROVIDERS[provider]
+    selected_model = model or config["model"]
+    request_opener = opener or urlopen
+    errors: list[str] | None = None
+
+    for attempt in range(repair_attempts + 1):
+        user_content = (
+            "Create a Blender scene. Return exactly one valid Text-to-Cinema JSON object.\n\n"
+            f"USER REQUEST:\n{prompt}"
+        )
+        if errors:
+            user_content += (
+                "\n\nFix all validator errors in your previous JSON and return the full scene:\n- "
+                + "\n- ".join(errors)
+            )
+        body = {
+            "model": selected_model,
+            "messages": [
+                {"role": "system", "content": _SYSTEM_PROMPT},
+                {"role": "user", "content": user_content},
+            ],
+            "response_format": {"type": "json_object"},
+            "stream": False,
+            "max_tokens": 12000,
+        }
+        if provider == "kimi":
+            body["reasoning_effort"] = "high"
+
+        request = Request(
+            config["url"],
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + api_key,
+            },
+            method="POST",
+        )
+        try:
+            with request_opener(request, timeout=float(timeout)) as response:
+                api_data = json.loads(response.read().decode("utf-8"))
+        except HTTPError as exc:
+            details = exc.read().decode("utf-8", errors="replace")[:1000]
+            raise RuntimeError(
+                f"{provider} API returned HTTP {exc.code}: {details}. "
+                "Check the API key, available balance, and rate limits."
+            ) from exc
+        except URLError as exc:
+            raise RuntimeError(f"Could not connect to {provider} API: {exc}") from exc
+        except TimeoutError as exc:
+            raise RuntimeError(f"{provider} API timed out after {timeout:g} seconds") from exc
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise RuntimeError(f"{provider} API returned an invalid response: {exc}") from exc
+
+        if not isinstance(api_data, dict) or api_data.get("error"):
+            raise RuntimeError(f"{provider} API returned an error: {api_data.get('error') if isinstance(api_data, dict) else 'invalid response'}")
+        choices = api_data.get("choices")
+        message = choices[0].get("message") if isinstance(choices, list) and choices else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            raise RuntimeError(f"{provider} returned an empty scene.")
+        try:
+            scene = json.loads(_clean_json_text(content))
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(
+                f"{provider} did not return valid JSON (line {exc.lineno}, column {exc.colno})."
+            ) from exc
+        if not isinstance(scene, dict):
+            raise RuntimeError(f"{provider} response must be one JSON scene object.")
+
+        try:
+            errors = validate_scene(scene)
+        except (TypeError, AttributeError, KeyError) as exc:
+            errors = [f"Validator could not inspect a malformed field: {type(exc).__name__}: {exc}"]
+        if not errors:
+            return scene
+
+    details = "\n".join("- " + error for error in (errors or []))
+    raise ValueError(
+        f"The generated scene did not pass validation after {repair_attempts + 1} attempt(s):\n{details}"
+    )
