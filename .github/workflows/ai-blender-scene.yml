@@ -1,6 +1,10 @@
 name: AI Blender Scene
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ai-blender-scene.yml"
   workflow_dispatch:
     inputs:
       prompt:
@@ -59,12 +63,12 @@ jobs:
 
       - name: Download selected local model
         env:
-          OLLAMA_MODEL: ${{ inputs.model }}
+          OLLAMA_MODEL: ${{ inputs.model || 'qwen2.5:1.5b' }}
         run: ollama pull "$OLLAMA_MODEL"
 
       - name: Generate and validate scene JSON
         env:
-          SCENE_PROMPT: ${{ inputs.prompt }}
+          SCENE_PROMPT: ${{ inputs.prompt || 'A cinematic product shot of a silver electric car on a dark studio floor, slow camera orbit, dramatic soft lighting' }}
           OLLAMA_MODEL: ${{ inputs.model }}
         run: |
           mkdir -p output
