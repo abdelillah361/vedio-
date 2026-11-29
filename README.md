@@ -17,7 +17,7 @@
 - خلفية وكاميرا منظور.
 - أجسام أولية: مكعب، كرة، أسطوانة، مستوى، مخروط، حلقة، ومجسم Monkey للاختبار، مع استيراد نماذج GLB محلية.
 - تحريك الكاميرا نفسها عبر الهدف الخاص `camera` بحركات انتقال ودوران.
-- ربط الأجسام بعلاقات أب/ابن، وإنشاء هياكل Armature عامة بعظام مترابطة وتحريك دوران العظام.
+- ربط الأجسام بعلاقات أب/ابن، وإنشاء هياكل Armature عامة، وربط المجسمات بأوزان عظام تلقائية، وتحريك العظام.
 - خامات PBR أساسية: اللون والمعدنية والخشونة، مع لون وقوة انبعاث ضوئي اختيارية.
 - عمق مجال للكاميرا عبر مسافة التركيز وفتحة العدسة.
 - تحكم في قوة إضاءة العالم (World Strength).
@@ -117,8 +117,8 @@ text-to-cinema render-project examples/first_project.json --preview --output out
 ## خارطة الطريق
 
 1. **المكتمل والمختبر:** لغة المشاهد، التحقق، بناء Blender، تحريك الأجسام والكاميرا، تصيير MP4، وتجميع لقطات بقطع مباشر وانتقال Crossfade.
-2. **المكتمل في هذه المرحلة:** إنشاء هياكل Armature عامة بعظام مترابطة وتحريك دوران العظام؛ لم يكتمل بعد ربط الشبكات بالعظام عبر أوزان Skinning.
-3. **التالي:** ربط المجسمات بالعظام بالأوزان، ثم مكتبة حركات قابلة لإعادة الاستخدام.
+2. **المكتمل في هذه المرحلة:** إنشاء هياكل Armature عامة بعظام مترابطة وتحريك دوران العظام؛ جرى تنفيذ أوزان تلقائية بالمسافة إلى قطع العظام مع اختبار تشوه الرؤوس فعلياً؛ الأوزان اليدوية المتقدمة ما زالت لاحقاً.
+3. **التالي:** مكتبة حركات قابلة لإعادة الاستخدام وتحسين جودة الأوزان والتشوه عند المفاصل.
 4. **لاحقاً:** انتقالات بين اللقطات، مسارات كاميرا، صوت ومزامنة، ومونتاج نهائي.
 5. **الهدف طويل المدى:** تحويل أوصاف نصية أكثر حرية إلى مشاهد قابلة للتنفيذ، مع بقاء محرك التصيير مستقلاً عن أي API مدفوع.
 
@@ -134,3 +134,14 @@ text-to-cinema render-project examples/first_project.json --preview --output out
 ### Rigid bone attachments
 
 Objects may use `attach_to: "rig_id.bone_id"` to follow an armature bone as a rigid part. An armature may use `parent_id` to follow a scene object. This is useful for assembled parts such as heads, limbs, props, and mechanical components. It preserves the initial world transform. This is rigid parenting, not deformable skinning: vertex weights and smooth joint deformation are not implemented yet.
+
+
+### Automatic mesh skinning
+
+Add a `skin` object to a mesh scene object to create vertex groups and an Armature modifier automatically:
+
+```json
+"skin": { "armature_id": "humanoid", "max_influences": 4, "falloff": 2.0 }
+```
+
+The current deterministic method ranks deform bones by distance from each vertex to the bone segment, keeps up to `max_influences` (1–8), and normalizes the weights. It supports primitive meshes and mesh children inside imported GLB objects. This is a usable automatic starting point, not artist-quality weight painting; difficult joints, unusual topology, and complex rigs may need authored weights and visual adjustment.
