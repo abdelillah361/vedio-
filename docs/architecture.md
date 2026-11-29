@@ -12,7 +12,8 @@ The core project must not require a paid AI API. Users may create JSON manually 
 3. Scene Builder — converts validated descriptions into Blender objects and scene settings.
 4. Blender Connector — runs scene-building scripts in Blender.
 5. Timeline Engine — places shots, animation, audio, and transitions.
-6. Optional Local AI Planner — sends a natural-language prompt to a local Ollama model and receives scene JSON only.\n7. Video Exporter — renders and exports the assembled sequence.
+6. Optional Local AI Planner — sends a natural-language prompt to a local Ollama model and receives scene JSON only.
+7. Video Exporter — renders and exports the assembled sequence.
 
 ## Development order
 - v0.1: JSON contract, validator, example, tests, command-line interface.
@@ -22,7 +23,8 @@ The core project must not require a paid AI API. Users may create JSON manually 
 - v0.5: transitions, camera rigs, and a timeline editor/model.
 - v0.6: skeletal rigs, reusable motion clips, source-to-target bone mapping, and manually calibrated local rotation offsets. Automatic anatomical retargeting across arbitrary skeletons remains future work.
 - v0.7: audio, sound design, captions, and final video assembly.
-- v0.8: optional Ollama scene generation, validation-repair loop, CLI integration, and manual GitHub Actions workflow that runs a local model and renders a Blender preview without a paid AI API.\n- Later: richer scene planning, imported asset workflows, and improved organic character generation; the core renderer remains usable without paid APIs.
+- v0.8: optional Ollama scene generation, validation-repair loop, CLI integration, and manual GitHub Actions workflow that runs a local model and renders a Blender preview without a paid AI API.
+- Later: richer scene planning, imported asset workflows, and improved organic character generation; the core renderer remains usable without paid APIs.
 
 ## Current scene capabilities
 - Primitive meshes: cube, sphere, cylinder, plane, cone, torus, and Blender monkey test mesh.
@@ -37,7 +39,14 @@ The core project must not require a paid AI API. Users may create JSON manually 
 - Multi-shot project validation and hard-cut assembly with FFmpeg.
 - Camera depth of field, emissive material settings, and world illumination strength.
 
-## Local AI integration\n- Ollama is optional; scenes can still be written manually and rendered without any model.\n- The adapter requests JSON mode, then runs the existing deterministic scene validator.\n- A bounded repair attempt may be made when validation fails.\n- Generated JSON is data only: model-supplied Python or shell instructions are never executed.\n- GitHub Actions can install and run a local Ollama model on its hosted runner, then render a low-resolution Blender preview and publish the outputs as an artifact.\n\n## Principles
+## Local AI integration
+- Ollama is optional; scenes can still be written manually and rendered without any model.
+- The adapter requests JSON mode, then runs the existing deterministic scene validator.
+- A bounded repair attempt may be made when validation fails.
+- Generated JSON is data only: model-supplied Python or shell instructions are never executed.
+- GitHub Actions can install and run a local Ollama model on its hosted runner, then render a low-resolution Blender preview and publish the outputs as an artifact.
+
+## Principles
 - Keep the scene format readable and editable.
 - Validate input before executing or rendering anything.
 - Do not execute arbitrary Python supplied inside scene JSON.
