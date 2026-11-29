@@ -2,6 +2,7 @@
 import bpy
 import sys
 from pathlib import Path
+from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if len(args) != 1:
@@ -32,6 +33,10 @@ assert expected_path in paths, f"Missing bone rotation curves: {paths}"
 # Confirm actual vertex deformation from automatic skin weights.
 scene = bpy.context.scene
 left_arm = next(obj for obj in bpy.data.objects if obj.get("text_to_cinema_id") == "left_arm")
+# The scene language is Y-up; the rendered camera must point its screen-up axis toward world +Y.
+bpy.context.view_layer.update()
+camera_up_world = scene.camera.matrix_world.to_3x3() @ Vector((0.0, 1.0, 0.0))
+assert camera_up_world.dot(Vector((0.0, 1.0, 0.0))) > 0.9, f"Camera is not aligned to Y-up: {camera_up_world}"
 assert left_arm.type == "MESH", "Left arm must be a mesh"
 modifiers = [m for m in left_arm.modifiers if m.type == "ARMATURE" and m.object == rig]
 assert len(modifiers) == 1, "Left arm must have an Armature modifier targeting the rig"
