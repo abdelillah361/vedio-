@@ -29,20 +29,44 @@ else:
                     paths.extend(curve.data_path for curve in bag.fcurves)
 expected_path = 'pose.bones["left_upper_arm"].rotation_euler'
 assert expected_path in paths, f"Missing bone rotation curves: {paths}"
-# Confirm the character geometry is rigidly attached to the intended moving bones.
-left_arm = next(obj for obj in bpy.data.objects if obj.get("text_to_cinema_id") == "left_arm")
-assert left_arm.parent == rig, "Left arm mesh must be parented to the humanoid rig"
-assert left_arm.parent_type == "BONE" and left_arm.parent_bone == "left_upper_arm", "Left arm must follow left_upper_arm"
+# Confirm actual vertex deformation from automatic skin weights.
 scene = bpy.context.scene
+left_arm = next(obj for obj in bpy.data.objects if obj.get("text_to_cinema_id") == "left_arm")
+assert left_arm.type == "MESH", "Left arm must be a mesh"
+modifiers = [m for m in left_arm.modifiers if m.type == "ARMATURE" and m.object == rig]
+assert len(modifiers) == 1, "Left arm must have an Armature modifier targeting the rig"
+bone_groups = {group.name for group in left_arm.vertex_groups}
+assert {"left_upper_arm", "spine"} & bone_groups, f"Missing expected skin groups: {bone_groups}"
+assert len(left_arm.vertex_groups) >= 2, "Expected multiple weighted bone groups"
+
+def evaluated_world_vertices(obj):
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated = obj.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    try:
+        return [evaluated.matrix_world @ vertex.co for vertex in mesh.vertices]
+    finally:
+        evaluated.to_mesh_clear()
+
 scene.frame_set(scene.frame_start)
 bpy.context.view_layer.update()
-start_matrix = left_arm.matrix_world.copy()
+start_vertices = evaluated_world_vertices(left_arm)
 scene.frame_set(scene.frame_end)
 bpy.context.view_layer.update()
-end_matrix = left_arm.matrix_world.copy()
-assert (end_matrix.translation - start_matrix.translation).length > 0.05, "Attached arm did not move with the animated bone"
+end_vertices = evaluated_world_vertices(left_arm)
+assert len(start_vertices) == len(end_vertices) and len(start_vertices) > 0, "Deformed mesh vertex count changed"
+deltas = [(end - start).length for start, end in zip(start_vertices, end_vertices)]
+assert max(deltas) > 0.05, f"Skin modifier did not deform vertices enough: max delta={max(deltas)}"
+assert max(deltas) - min(deltas) > 0.01, "Mesh only moved rigidly; expected non-uniform vertex deformation"
+
+# Check the other body parts are also skinned, not just the animated arm.
+for object_id in ("torso", "head", "right_arm", "left_leg", "right_leg"):
+    mesh_obj = next(obj for obj in bpy.data.objects if obj.get("text_to_cinema_id") == object_id)
+    assert any(m.type == "ARMATURE" and m.object == rig for m in mesh_obj.modifiers), f"{object_id} has no armature modifier"
+    assert len(mesh_obj.vertex_groups) >= 1, f"{object_id} has no bone weights"
+
 # A marker makes Blender-side assertion failures fail the surrounding shell step,
 # because Blender may otherwise return exit code 0 after a Python exception.
 marker = scene_path.with_name("armature_verified.ok")
-marker.write_text("7 bones; left_upper_arm rotation and rigid mesh attachment verified\\n", encoding="utf-8")
-print("TEXT_TO_CINEMA_ARMATURE_OK: 7 bones, animated left_upper_arm, attached mesh follows bone")
+marker.write_text("7 bones; automatic skin weights and non-rigid vertex deformation verified\\n", encoding="utf-8")
+print("TEXT_TO_CINEMA_ARMATURE_OK: 7 bones, skinned body parts, non-rigid vertex deformation")
