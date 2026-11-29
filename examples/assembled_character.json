@@ -55,6 +55,11 @@
         ],
         "metallic": 0,
         "roughness": 0.65
+      },
+      "skin": {
+        "armature_id": "humanoid",
+        "max_influences": 4,
+        "falloff": 2
       }
     },
     {
