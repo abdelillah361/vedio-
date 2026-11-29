@@ -78,18 +78,65 @@ class SceneValidatorTests(unittest.TestCase):
         scene["objects"][1]["attach_to"] = "rig.root"
         self.assertTrue(any("cannot be combined" in error for error in validate_scene(scene)))
 
-    def test_rejects_non_rotation_bone_action(self):
+    def test_accepts_automatic_skinning(self):
+        scene = copy.deepcopy(self.example)
+        scene["armatures"] = [{
+            "id": "rig", "name": "Rig",
+            "bones": [
+                {"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]},
+                {"id": "tip", "head": [0, 1, 0], "tail": [0, 2, 0], "parent_id": "root"}
+            ]
+        }]
+        scene["objects"][0]["skin"] = {
+            "armature_id": "rig", "max_influences": 3, "falloff": 2.5
+        }
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_skinning_with_unknown_armature(self):
+        scene = copy.deepcopy(self.example)
+        scene["objects"][0]["skin"] = {"armature_id": "missing"}
+        self.assertTrue(any("armature_id" in error for error in validate_scene(scene)))
+
+    def test_rejects_invalid_skinning_options(self):
         scene = copy.deepcopy(self.example)
         scene["armatures"] = [{
             "id": "rig", "name": "Rig",
             "bones": [{"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]}]
         }]
-        scene["actions"].append({
-            "target": "rig.root", "type": "move", "start_seconds": 0,
-            "end_seconds": 1, "from": [0, 0, 0], "to": [1, 0, 0],
-            "interpolation": "linear"
-        })
-        self.assertTrue(any("rotate only" in error for error in validate_scene(scene)))
+        scene["objects"][0]["skin"] = {
+            "armature_id": "rig", "max_influences": 9, "falloff": 0
+        }
+        errors = validate_scene(scene)
+        self.assertTrue(any("max_influences" in error for error in errors))
+        self.assertTrue(any("falloff" in error for error in errors))
+
+    def test_rejects_skinning_with_rigid_or_parent_attachments(self):
+        scene = copy.deepcopy(self.example)
+        scene["armatures"] = [{
+            "id": "rig", "name": "Rig",
+            "bones": [{"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]}]
+        }]
+        obj = scene["objects"][0]
+        obj["skin"] = {"armature_id": "rig"}
+        obj["attach_to"] = "rig.root"
+        errors = validate_scene(scene)
+        self.assertTrue(any("cannot be combined with attach_to" in error for error in errors))
+
+    def test_accepts_all_bone_transform_actions(self):
+        scene = copy.deepcopy(self.example)
+        scene["armatures"] = [{
+            "id": "rig", "name": "Rig",
+            "bones": [{"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]}]
+        }]
+        for action_type in ("move", "rotate", "scale"):
+            scene["actions"].append({
+                "target": "rig.root", "type": action_type,
+                "start_seconds": 0, "end_seconds": 1,
+                "from": [0, 0, 0] if action_type != "scale" else [1, 1, 1],
+                "to": [1, 0, 0] if action_type != "scale" else [1.2, 1.2, 1.2],
+                "interpolation": "linear"
+            })
+        self.assertEqual(validate_scene(scene), [])
 
     def test_rejects_wrong_version(self):
         scene = copy.deepcopy(self.example)
