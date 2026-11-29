@@ -12,7 +12,7 @@ Text-to-Cinema scenes are UTF-8 JSON documents using a right-handed Y-up world (
 | `camera` | Perspective camera position, look-at point, focal length, and optional depth of field. |
 | `objects` | Array of uniquely identified primitive objects. |
 | `armatures` | Optional generic skeletons with named bones, head/tail positions, and parent relationships. |
-| `actions` | Time-bounded transforms targeting existing object IDs. |
+| `actions` | Time-bounded transforms targeting existing object IDs or armature bones. |\n| `motion_clips` | Optional reusable time-sampled bone transform tracks. |\n| `motion_instances` | Optional placements of reusable clips on compatible armatures. |
 | `lighting` | Area, point, or sun lights. |
 
 ## Object
@@ -33,7 +33,7 @@ A light has `type` (`area`, `point`, or `sun`), `position`, `color`, and positiv
 
 ## Safety and scope
 
-The v0.1 validator treats the document strictly as data. It does not execute scripts or expressions embedded in JSON. Character assemblies can use generic Blender Armatures with parented bones and animated bone rotations. Vertex skinning/weight binding, reusable motion clips, audio, and richer character deformation remain future work.
+The v0.1 validator treats the document strictly as data. It does not execute scripts or expressions embedded in JSON. Character assemblies can use generic Blender Armatures, automatic mesh skinning, and reusable motion clips. Manual weight painting, audio, and richer character deformation remain future work.
 
 ## Multi-shot projects
 
@@ -50,3 +50,10 @@ A scene object may optionally define `attach_to` using the exact `armature_id.bo
 ## Automatic mesh skinning
 
 An object may include an optional `skin` object with required `armature_id` and optional `max_influences` (integer 1–8, default 4) and `falloff` (number 0.1–8, default 2.0). The builder calculates weights from each mesh vertex's distance to deform-bone segments, keeps the nearest influences, normalizes their values, creates vertex groups, and adds an Armature modifier. Primitive meshes and mesh descendants of imported GLB objects are supported. A skinned object cannot also use `parent_id` or `attach_to`; the armature also cannot be parented to the mesh it deforms. This method is deterministic automatic weighting and may need manual refinement around complex joints or unusual topology. The Blender integration test verifies actual non-uniform vertex deformation over the animation, not merely the existence of weights.
+
+
+## Reusable motion clips
+
+A scene may define `motion_clips`, each with a unique `id`, a positive `duration_seconds` (up to 300), optional `interpolation`, and one or more bone tracks. A track specifies `bone_id`, transform `type` (`move`, `rotate`, or `scale`), and at least two `keyframes`. Each keyframe contains `time_seconds` and a three-number `value` vector. Keyframe times must increase strictly, begin at zero, and end exactly at the clip duration.
+
+A `motion_instances` entry references a clip and a rig and specifies `start_seconds`, optional `speed` (0.1–4, default 1), and optional `repeat_count` (1–100, default 1). The complete playback must fit in the scene and every track bone must exist in the target rig. Clips repeated more than once must be seamless: each track's last value must equal its first value. One clip can be instanced on multiple compatible rigs. The builder inserts the clip keyframes into Blender's armature animation; it does not call an external AI service.
