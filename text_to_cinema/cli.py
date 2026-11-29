@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 import tempfile
@@ -183,7 +184,7 @@ def _generate_scene(args) -> int:
     try:
         scene_path.parent.mkdir(parents=True, exist_ok=True)
         scene_path.write_text(
-            __import__("json").dumps(scene_data, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(scene_data, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
     except OSError as exc:
