@@ -74,7 +74,38 @@ assert max(abs(start_rotation[i] - end_rotation[i]) for i in range(3)) < 1e-4, "
 assert len(start_vertices) == len(middle_vertices) and len(start_vertices) > 0, "Deformed mesh vertex count changed"
 deltas = [(middle - start).length for start, middle in zip(start_vertices, middle_vertices)]
 assert max(deltas) > 0.05, f"Skin modifier did not deform vertices enough: max delta={max(deltas)}"
-assert max(deltas) - min(deltas) > 0.01, "Mesh only moved rigidly; expected non-uniform vertex deformation"
+# The example's arm is a separate limb segment and is expected to move nearly rigidly.
+# Exercise non-uniform blending with a temporary mesh that crosses the shoulder joint.
+from text_to_cinema.blender_bridge import apply_automatic_skin
+probe_vertices = []
+for y in (1.35, 1.55, 1.75, 1.95):
+    for x in (-0.95, -0.75, -0.55, -0.35, -0.15):
+        probe_vertices.append((x, y, 0.0))
+probe_faces = []
+columns = 5
+for row in range(3):
+    for col in range(columns - 1):
+        a = row * columns + col
+        b = a + 1
+        c = a + columns + 1
+        d = a + columns
+        probe_faces.append((a, b, c, d))
+probe_mesh = bpy.data.meshes.new("Skin Deformation Probe Mesh")
+probe_mesh.from_pydata(probe_vertices, [], probe_faces)
+probe_mesh.update()
+probe_obj = bpy.data.objects.new("Skin Deformation Probe", probe_mesh)
+scene.collection.objects.link(probe_obj)
+apply_automatic_skin(probe_obj, rig, {"max_influences": 4, "falloff": 2.0})
+probe_obj.hide_render = True
+scene.frame_set(scene.frame_start)
+bpy.context.view_layer.update()
+probe_start = evaluated_world_vertices(probe_obj)
+scene.frame_set(middle_frame)
+bpy.context.view_layer.update()
+probe_middle = evaluated_world_vertices(probe_obj)
+probe_deltas = [(middle - start).length for start, middle in zip(probe_start, probe_middle)]
+assert max(probe_deltas) > 0.05, f"Joint-spanning skinned mesh did not deform: max delta={max(probe_deltas)}"
+assert max(probe_deltas) - min(probe_deltas) > 0.01, f"Expected non-uniform deformation across shoulder joint, got range {min(probe_deltas)}..{max(probe_deltas)}"
 
 # Check the other body parts are also skinned, not just the animated arm.
 for object_id in ("torso", "head", "right_arm", "left_leg", "right_leg"):
