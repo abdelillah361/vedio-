@@ -163,7 +163,13 @@ def generate_scene(
             previous_errors=errors,
             opener=request_opener,
         )
-        errors = validate_scene(scene)
+        try:
+            errors = validate_scene(scene)
+        except (TypeError, AttributeError, KeyError) as exc:
+            errors = [
+                "validator could not inspect a malformed model field safely: "
+                f"{type(exc).__name__}: {exc}"
+            ]
         if not errors:
             return scene
         if attempt < repair_attempts:
