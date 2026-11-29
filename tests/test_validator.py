@@ -15,6 +15,41 @@ class SceneValidatorTests(unittest.TestCase):
     def setUpClass(cls):
         cls.example = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
 
+    def motion_scene(self):
+        scene = copy.deepcopy(self.example)
+        scene["armatures"] = [{
+            "id": "rig", "name": "Motion Test Rig",
+            "bones": [
+                {"id": "root", "head": [0, 0, 0], "tail": [0, 1, 0]},
+                {"id": "left_arm", "head": [-0.2, 1, 0], "tail": [-0.8, 0.8, 0], "parent_id": "root"}
+            ]
+        }]
+        scene["motion_clips"] = [{
+            "id": "wave",
+            "duration_seconds": 1.0,
+            "interpolation": "linear",
+            "tracks": [{
+                "bone_id": "left_arm",
+                "type": "rotate",
+                "keyframes": [
+                    {"time_seconds": 0.0, "value": [0, 0, 0]},
+                    {"time_seconds": 0.25, "value": [0, 0, -25]},
+                    {"time_seconds": 0.5, "value": [0, 0, 20]},
+                    {"time_seconds": 0.75, "value": [0, 0, -25]},
+                    {"time_seconds": 1.0, "value": [0, 0, 0]}
+                ]
+            }]
+        }]
+        scene["motion_instances"] = [{
+            "id": "wave_twice",
+            "clip_id": "wave",
+            "rig_id": "rig",
+            "start_seconds": 0.0,
+            "speed": 1.0,
+            "repeat_count": 2
+        }]
+        return scene
+
     def test_example_is_valid(self):
         self.assertEqual(validate_scene(self.example), [])
 
@@ -137,6 +172,55 @@ class SceneValidatorTests(unittest.TestCase):
                 "interpolation": "linear"
             })
         self.assertEqual(validate_scene(scene), [])
+
+    def test_accepts_reusable_motion_clip_instance(self):
+        scene = self.motion_scene()
+        scene["scene"]["duration_seconds"] = 2.0
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_duplicate_motion_clip_ids(self):
+        scene = self.motion_scene()
+        scene["motion_clips"].append(copy.deepcopy(scene["motion_clips"][0]))
+        self.assertTrue(any("duplicate motion clip id" in error for error in validate_scene(scene)))
+
+    def test_rejects_motion_keyframes_out_of_order(self):
+        scene = self.motion_scene()
+        frames = scene["motion_clips"][0]["tracks"][0]["keyframes"]
+        frames[2]["time_seconds"] = 0.1
+        self.assertTrue(any("strictly increasing" in error for error in validate_scene(scene)))
+
+    def test_rejects_motion_clip_without_full_duration_coverage(self):
+        scene = self.motion_scene()
+        scene["motion_clips"][0]["tracks"][0]["keyframes"][-1]["time_seconds"] = 0.9
+        self.assertTrue(any("last keyframe must end at clip duration" in error for error in validate_scene(scene)))
+
+    def test_rejects_motion_instance_with_missing_rig_or_bone(self):
+        scene = self.motion_scene()
+        scene["motion_instances"][0]["rig_id"] = "missing_rig"
+        errors = validate_scene(scene)
+        self.assertTrue(any("rig_id" in error for error in errors))
+        scene = self.motion_scene()
+        scene["motion_clips"][0]["tracks"][0]["bone_id"] = "missing_bone"
+        self.assertTrue(any("does not exist in rig" in error for error in validate_scene(scene)))
+
+    def test_rejects_motion_that_exceeds_scene_duration(self):
+        scene = self.motion_scene()
+        scene["scene"]["duration_seconds"] = 1.5
+        self.assertTrue(any("repeated motion exceeds" in error for error in validate_scene(scene)))
+
+    def test_rejects_non_seamless_motion_repetition(self):
+        scene = self.motion_scene()
+        scene["motion_clips"][0]["tracks"][0]["keyframes"][-1]["value"] = [0, 0, 15]
+        self.assertTrue(any("seamless repetition" in error for error in validate_scene(scene)))
+
+    def test_rejects_invalid_motion_repeat_count_and_speed(self):
+        scene = self.motion_scene()
+        scene["scene"]["duration_seconds"] = 3
+        scene["motion_instances"][0]["repeat_count"] = 0
+        scene["motion_instances"][0]["speed"] = 0
+        errors = validate_scene(scene)
+        self.assertTrue(any("repeat_count" in error for error in errors))
+        self.assertTrue(any(".speed" in error for error in errors))
 
     def test_rejects_wrong_version(self):
         scene = copy.deepcopy(self.example)
