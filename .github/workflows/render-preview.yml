@@ -1,7 +1,7 @@
 name: Render sample MP4
 
 concurrency:
-  group: text-to-cinema-render-main
+  group: text-to-cinema-render-main-skinning
   cancel-in-progress: true
 
 on:
