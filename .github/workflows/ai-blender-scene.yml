@@ -1,0 +1,94 @@
+name: AI Blender Scene
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: Describe the 3D scene or short animation to create
+        required: true
+        type: string
+        default: A cinematic product shot of a silver electric car on a dark studio floor, slow camera orbit, dramatic soft lighting
+      model:
+        description: Local open-weight model (runs on the GitHub runner, no paid API)
+        required: true
+        type: choice
+        options:
+          - qwen2.5:1.5b
+          - qwen2.5:7b
+        default: qwen2.5:1.5b
+
+permissions:
+  contents: read
+
+jobs:
+  generate-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg python3-numpy libegl1 libgl1 libxrender1 libxi6 libxkbcommon0
+
+      - name: Install Text-to-Cinema
+        run: python -m pip install -e .
+
+      - name: Install Ollama and start local model server
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+            cat "$RUNNER_TEMP/ollama.log"
+            echo "Ollama server did not start."
+            exit 1
+          fi
+
+      - name: Download selected local model
+        env:
+          OLLAMA_MODEL: ${{ inputs.model }}
+        run: ollama pull "$OLLAMA_MODEL"
+
+      - name: Generate and validate scene JSON
+        env:
+          SCENE_PROMPT: ${{ inputs.prompt }}
+          OLLAMA_MODEL: ${{ inputs.model }}
+        run: |
+          mkdir -p output
+          text-to-cinema generate "$SCENE_PROMPT" \
+            --model "$OLLAMA_MODEL" \
+            --host http://127.0.0.1:11434 \
+            --timeout 600 \
+            --repair-attempts 1 \
+            --output output/generated_scene.json
+          text-to-cinema validate output/generated_scene.json
+
+      - name: Render Blender preview
+        run: |
+          text-to-cinema render output/generated_scene.json \
+            --preview \
+            --output output/generated_scene_preview.mp4
+          test -s output/generated_scene_preview.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 output/generated_scene_preview.mp4
+
+      - name: Upload scene, Blender project, and video
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-blender-scene-result
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
