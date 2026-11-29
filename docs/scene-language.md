@@ -21,7 +21,7 @@ Each object has `id`, `type: "primitive"`, `shape`, `name`, `position`, `rotatio
 
 ## Armatures and bone actions
 
-An optional `armatures` array defines generic skeletons. Each rig has a unique `id`, `name`, and non-empty `bones` array. A bone has an `id`, `head`, `tail`, and optional `parent_id`. Bone endpoints use scene coordinates; zero-length bones, missing parents, duplicate IDs, and parent cycles are rejected. An action can target a bone with `rig_id.bone_id`; these actions currently support `rotate` only, with angles in degrees. This creates and animates a real Blender Armature, but does not yet skin mesh vertices or bind character geometry to the bones.
+An optional `armatures` array defines generic skeletons. Each rig has a unique `id`, `name`, and non-empty `bones` array. A bone has an `id`, `head`, `tail`, and optional `parent_id`. Bone endpoints use scene coordinates; zero-length bones, missing parents, duplicate IDs, and parent cycles are rejected. An action can target a bone with `rig_id.bone_id`; these actions support `move`, `rotate`, and `scale`, with angles in degrees. This creates and animates a real Blender Armature, and can deform mesh vertices through optional automatic skin weights.
 
 ## Actions
 
@@ -45,3 +45,8 @@ Use `text-to-cinema validate-project project.json` to check the project, then `t
 ### Rigid object-to-bone attachment
 
 A scene object may optionally define `attach_to` using the exact `armature_id.bone_id` form. The target rig and bone must exist. An attached object cannot also define `parent_id`. The object follows the bone rigidly while preserving its initial world transform. An armature may optionally define `parent_id` referencing a scene object so the complete rig follows that object. This feature does not deform vertices; weighted skinning is a later capability.
+
+
+## Automatic mesh skinning
+
+An object may include an optional `skin` object with required `armature_id` and optional `max_influences` (integer 1–8, default 4) and `falloff` (number 0.1–8, default 2.0). The builder calculates weights from each mesh vertex's distance to deform-bone segments, keeps the nearest influences, normalizes their values, creates vertex groups, and adds an Armature modifier. Primitive meshes and mesh descendants of imported GLB objects are supported. A skinned object cannot also use `parent_id` or `attach_to`; the armature also cannot be parented to the mesh it deforms. This method is deterministic automatic weighting and may need manual refinement around complex joints or unusual topology. The Blender integration test verifies actual non-uniform vertex deformation over the animation, not merely the existence of weights.
