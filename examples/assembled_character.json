@@ -285,23 +285,6 @@
         0
       ],
       "interpolation": "ease_in_out"
-    },
-    {
-      "target": "humanoid.left_upper_arm",
-      "type": "rotate",
-      "start_seconds": 0,
-      "end_seconds": 3,
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        0,
-        0,
-        -28
-      ],
-      "interpolation": "ease_in_out"
     }
   ],
   "lighting": [
@@ -444,5 +427,70 @@
         }
       ]
     }
+  ],
+  "motion_clips": [
+    {
+      "id": "arm_wave",
+      "duration_seconds": 1.5,
+      "interpolation": "ease_in_out",
+      "tracks": [
+        {
+          "bone_id": "left_upper_arm",
+          "type": "rotate",
+          "keyframes": [
+            {
+              "time_seconds": 0,
+              "value": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time_seconds": 0.375,
+              "value": [
+                0,
+                0,
+                -24
+              ]
+            },
+            {
+              "time_seconds": 0.75,
+              "value": [
+                0,
+                0,
+                20
+              ]
+            },
+            {
+              "time_seconds": 1.125,
+              "value": [
+                0,
+                0,
+                -24
+              ]
+            },
+            {
+              "time_seconds": 1.5,
+              "value": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "motion_instances": [
+    {
+      "id": "left_arm_wave_twice",
+      "clip_id": "arm_wave",
+      "rig_id": "humanoid",
+      "start_seconds": 0,
+      "speed": 1,
+      "repeat_count": 2
+    }
   ]
-}
+}\n
