@@ -239,8 +239,10 @@ def apply_motion_instances(motion_clips: list[dict], motion_instances: list[dict
         repeat_count = int(instance.get("repeat_count", 1))
         clip_duration = float(clip["duration_seconds"])
         interpolation = clip.get("interpolation", "linear")
+        bone_map = instance.get("bone_map", {})
         for track in clip["tracks"]:
-            bone = rig.pose.bones[track["bone_id"]]
+            target_bone_id = bone_map.get(track["bone_id"], track["bone_id"])
+            bone = rig.pose.bones[target_bone_id]
             action_type = track["type"]
             property_name = property_names[action_type]
             if action_type == "rotate":
