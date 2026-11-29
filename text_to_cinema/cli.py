@@ -166,7 +166,6 @@ def _run_project(args) -> int:
     print(f"Project video created: {output_path}")
     return 0
 
-\n
 def _generate_scene(args) -> int:
     try:
         scene_data = generate_scene(
