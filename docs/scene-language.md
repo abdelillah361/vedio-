@@ -31,7 +31,7 @@ An action has `target`, `type` (`move`, `rotate`, or `scale`), `start_seconds`, 
 
 A light has `type` (`area`, `point`, or `sun`), `position`, `color`, and positive `energy`. Optional fields are `target` (a 3D vector) and `size` (positive number).
 
-## Safety and scope
+## Optional AI generation\n\nThe optional Ollama adapter asks a local model to return one scene JSON object. Its output is parsed and passed through the same deterministic validator used by manually authored scenes. If validation errors occur, the adapter can send those errors back for one bounded correction attempt. It does not execute model-produced Python, shell commands, or embedded expressions. The same command can optionally call Blender immediately after saving the validated scene.\n\n## Safety and scope
 
 The v0.1 validator treats the document strictly as data. It does not execute scripts or expressions embedded in JSON. Character assemblies can use generic Blender Armatures, automatic mesh skinning, and reusable motion clips. Manual weight painting, audio, and richer character deformation remain future work.
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from .validator import load_and_validate
 from .project import load_and_validate_project
+from .ai_agent import DEFAULT_MODEL, DEFAULT_OLLAMA_HOST, generate_scene
 
 
 def _validate_file(path: str) -> bool:
@@ -164,6 +166,45 @@ def _run_project(args) -> int:
     print(f"Project video created: {output_path}")
     return 0
 
+def _generate_scene(args) -> int:
+    try:
+        scene_data = generate_scene(
+            args.prompt,
+            model=args.model,
+            host=args.host,
+            timeout=args.timeout,
+            repair_attempts=args.repair_attempts,
+        )
+    except (RuntimeError, ValueError) as exc:
+        print(f"Scene generation failed: {exc}", file=sys.stderr)
+        return 1
+
+    scene_path = Path(args.output).resolve()
+    try:
+        scene_path.parent.mkdir(parents=True, exist_ok=True)
+        scene_path.write_text(
+            json.dumps(scene_data, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    except OSError as exc:
+        print(f"Could not save generated scene: {exc}", file=sys.stderr)
+        return 2
+
+    print(f"Generated and validated scene: {scene_path}")
+    if not args.render:
+        print("Next step: text-to-cinema render " + str(scene_path) + " --preview --output output/generated_scene.mp4")
+        return 0
+
+    video_path = Path(args.video_output).resolve()
+    render_args = argparse.Namespace(
+        file=str(scene_path),
+        blender=args.blender,
+        output=str(video_path),
+        preview=args.preview,
+    )
+    return _run_blender(render_args, "render")
+
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
@@ -207,6 +248,29 @@ def main(argv: list[str] | None = None) -> int:
         help="render a low-resolution preview (320x180)",
     )
 
+    generate_parser = subparsers.add_parser(
+        "generate", help="generate a validated scene from a prompt using local Ollama"
+    )
+    generate_parser.add_argument("prompt", help="natural-language scene description")
+    generate_parser.add_argument("--model", default=DEFAULT_MODEL, help="local Ollama model name")
+    generate_parser.add_argument("--host", default=DEFAULT_OLLAMA_HOST, help="Ollama server URL")
+    generate_parser.add_argument("--timeout", type=float, default=240, help="request timeout in seconds")
+    generate_parser.add_argument(
+        "--repair-attempts", type=int, choices=range(0, 3), default=1,
+        help="number of validation-repair attempts (0-2)",
+    )
+    generate_parser.add_argument(
+        "--output", default="output/generated_scene.json", help="generated scene JSON path",
+    )
+    generate_parser.add_argument("--render", action="store_true", help="render the generated scene immediately")
+    generate_parser.add_argument(
+        "--preview", action="store_true", help="use low-resolution rendering (requires --render)",
+    )
+    generate_parser.add_argument("--blender", default="blender", help="Blender executable path")
+    generate_parser.add_argument(
+        "--video-output", default="output/generated_scene.mp4", help="rendered MP4 output path",
+    )
+
     args = parser.parse_args(argv)
     if args.command == "validate":
         return 0 if _validate_file(args.file) else 1
@@ -218,6 +282,10 @@ def main(argv: list[str] | None = None) -> int:
         return _run_project(args)
     if args.command == "render":
         return _run_blender(args, "render")
+    if args.command == "generate":
+        if args.preview and not args.render:
+            parser.error("--preview requires --render")
+        return _generate_scene(args)
     return 2
 
 
