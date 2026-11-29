@@ -453,6 +453,21 @@ def validate_scene(data: Any) -> list[str]:
                     if not isinstance(target_bone_id, str) or not target_bone_id.strip():
                         errors.append(f"{ip}.bone_map.{source_bone_id}: target bone id must be a non-empty string")
 
+            raw_rotation_offsets = instance.get("rotation_offsets_degrees", {})
+            if not isinstance(raw_rotation_offsets, dict):
+                errors.append(f"{ip}.rotation_offsets_degrees: must be an object mapping clip bone ids to 3D degree offsets")
+                rotation_offsets = {}
+            else:
+                rotation_offsets = raw_rotation_offsets
+                clip_bone_ids_for_offsets = {
+                    track.get("bone_id") for track in tracks
+                    if isinstance(track, dict) and isinstance(track.get("bone_id"), str)
+                } if isinstance(tracks, list) else set()
+                for source_bone_id, offset in rotation_offsets.items():
+                    if source_bone_id not in clip_bone_ids_for_offsets:
+                        errors.append(f"{ip}.rotation_offsets_degrees.{source_bone_id}: source bone is not used by the referenced clip")
+                    _vector(offset, f"{ip}.rotation_offsets_degrees.{source_bone_id}", errors)
+
             if isinstance(rig_id, str) and rig_id in armature_bones and isinstance(tracks, list):
                 mapped_channels: set[tuple[str, str]] = set()
                 for ti, track in enumerate(tracks):
