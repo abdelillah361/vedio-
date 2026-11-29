@@ -179,6 +179,42 @@ class SceneValidatorTests(unittest.TestCase):
         scene["scene"]["duration_seconds"] = 2.0
         self.assertEqual(validate_scene(scene), [])
 
+    def test_accepts_motion_bone_map_to_differently_named_target_bone(self):
+        scene = self.motion_scene()
+        scene["scene"]["duration_seconds"] = 2.0
+        scene["armatures"][0]["bones"][1]["id"] = "forearm.L"
+        scene["motion_instances"][0]["bone_map"] = {"left_arm": "forearm.L"}
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_motion_bone_map_to_missing_target_bone(self):
+        scene = self.motion_scene()
+        scene["motion_instances"][0]["bone_map"] = {"left_arm": "missing_bone"}
+        self.assertTrue(any("does not exist in rig" in error for error in validate_scene(scene)))
+
+    def test_rejects_motion_bone_map_with_unused_source_bone(self):
+        scene = self.motion_scene()
+        scene["motion_instances"][0]["bone_map"] = {"unused_bone": "left_arm"}
+        self.assertTrue(any("source bone is not used" in error for error in validate_scene(scene)))
+
+    def test_rejects_malformed_motion_bone_map(self):
+        scene = self.motion_scene()
+        scene["motion_instances"][0]["bone_map"] = ["left_arm", "right_arm"]
+        self.assertTrue(any(".bone_map: must be an object" in error for error in validate_scene(scene)))
+
+    def test_rejects_duplicate_mapped_motion_channels(self):
+        scene = self.motion_scene()
+        scene["scene"]["duration_seconds"] = 2.0
+        scene["motion_clips"][0]["tracks"].append({
+            "bone_id": "root",
+            "type": "rotate",
+            "keyframes": [
+                {"time_seconds": 0.0, "value": [0, 0, 0]},
+                {"time_seconds": 1.0, "value": [0, 0, 0]}
+            ]
+        })
+        scene["motion_instances"][0]["bone_map"] = {"root": "left_arm"}
+        self.assertTrue(any("multiple clip tracks target" in error for error in validate_scene(scene)))
+
     def test_rejects_duplicate_motion_clip_ids(self):
         scene = self.motion_scene()
         scene["motion_clips"].append(copy.deepcopy(scene["motion_clips"][0]))
