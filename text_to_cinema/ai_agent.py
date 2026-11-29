@@ -37,6 +37,13 @@ An action has target (an existing object id, "camera", or "rig_id.bone_id"),
 type (move/rotate/scale), start_seconds, end_seconds, from:[x,y,z], to:[x,y,z],
 and interpolation (linear/ease_in/ease_out/ease_in_out).
 Lights use type area/point/sun, position, color, energy; optional target and size.
+Optional armatures are arrays of {id,name,bones:[{id,head:[x,y,z],tail:[x,y,z],parent_id?}]};
+bone endpoints use the same Y-up scene coordinates and each child bone should connect logically
+to its parent. Scene objects can follow one bone using attach_to:"rig_id.bone_id".
+Optional motion_clips use {id,duration_seconds,interpolation,tracks:[{bone_id,type,keyframes}]};
+each keyframe is {time_seconds,value:[x,y,z]}, the first time is 0 and the last equals the clip duration.
+Optional motion_instances use {id,clip_id,rig_id,start_seconds,speed?,repeat_count?}.
+Only create a rig and motion clip when the request actually needs articulated character motion.
 Coordinates use Y-up: X horizontal, Y vertical, Z depth. Colors are three numbers 0..1.
 Keep geometry achievable with the supported primitives. Prefer a coherent, well-lit composition,
 a useful camera angle, realistic object proportions, and a simple short animation when requested.
