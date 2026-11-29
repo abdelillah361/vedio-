@@ -186,6 +186,29 @@ class SceneValidatorTests(unittest.TestCase):
         scene["motion_instances"][0]["bone_map"] = {"left_arm": "forearm.L"}
         self.assertEqual(validate_scene(scene), [])
 
+    def test_accepts_rotation_offset_for_mapped_motion_bone(self):
+        scene = self.motion_scene()
+        scene["scene"]["duration_seconds"] = 2.0
+        scene["armatures"][0]["bones"][1]["id"] = "forearm.L"
+        scene["motion_instances"][0]["bone_map"] = {"left_arm": "forearm.L"}
+        scene["motion_instances"][0]["rotation_offsets_degrees"] = {"left_arm": [0, 0, 15]}
+        self.assertEqual(validate_scene(scene), [])
+
+    def test_rejects_rotation_offset_for_unused_clip_bone(self):
+        scene = self.motion_scene()
+        scene["motion_instances"][0]["rotation_offsets_degrees"] = {"unused_bone": [0, 0, 15]}
+        self.assertTrue(any("source bone is not used" in error for error in validate_scene(scene)))
+
+    def test_rejects_malformed_rotation_offset_vector(self):
+        scene = self.motion_scene()
+        scene["motion_instances"][0]["rotation_offsets_degrees"] = {"left_arm": [0, "bad", 15]}
+        self.assertTrue(any("rotation_offsets_degrees.left_arm" in error for error in validate_scene(scene)))
+
+    def test_rejects_malformed_rotation_offset_mapping(self):
+        scene = self.motion_scene()
+        scene["motion_instances"][0]["rotation_offsets_degrees"] = ["left_arm", 0, 0]
+        self.assertTrue(any(".rotation_offsets_degrees: must be an object" in error for error in validate_scene(scene)))
+
     def test_rejects_motion_bone_map_to_missing_target_bone(self):
         scene = self.motion_scene()
         scene["motion_instances"][0]["bone_map"] = {"left_arm": "missing_bone"}
