@@ -62,13 +62,17 @@ scene.frame_set(scene.frame_start)
 bpy.context.view_layer.update()
 start_rotation = tuple(bone.rotation_euler)
 start_vertices = evaluated_world_vertices(left_arm)
+# Inspect a non-loop-boundary pose where the arm is deliberately rotated.
+middle_frame = scene.frame_start + round(0.375 * scene.render.fps)
+scene.frame_set(middle_frame)
+bpy.context.view_layer.update()
+middle_vertices = evaluated_world_vertices(left_arm)
 scene.frame_set(scene.frame_end)
 bpy.context.view_layer.update()
 end_rotation = tuple(bone.rotation_euler)
 assert max(abs(start_rotation[i] - end_rotation[i]) for i in range(3)) < 1e-4, "Two repeated motion cycles must return the arm to the starting pose"
-end_vertices = evaluated_world_vertices(left_arm)
-assert len(start_vertices) == len(end_vertices) and len(start_vertices) > 0, "Deformed mesh vertex count changed"
-deltas = [(end - start).length for start, end in zip(start_vertices, end_vertices)]
+assert len(start_vertices) == len(middle_vertices) and len(start_vertices) > 0, "Deformed mesh vertex count changed"
+deltas = [(middle - start).length for start, middle in zip(start_vertices, middle_vertices)]
 assert max(deltas) > 0.05, f"Skin modifier did not deform vertices enough: max delta={max(deltas)}"
 assert max(deltas) - min(deltas) > 0.01, "Mesh only moved rigidly; expected non-uniform vertex deformation"
 
