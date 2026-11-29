@@ -1,4 +1,4 @@
-"""Optional local Ollama scene-generation adapter.
+"""Local Ollama and cloud AI scene-generation adapters.
 
 The model returns scene data only. The result is validated before it is written
 or passed to Blender; scene JSON never executes Python code.
