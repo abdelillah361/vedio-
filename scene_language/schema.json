@@ -502,6 +502,17 @@
               "minLength": 1
             },
             "description": "Maps motion-clip bone ids to bone ids in the target armature."
+          },
+          "rotation_offsets_degrees": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/vector"
+            },
+            "description": "Optional per-source-bone local rotation correction in degrees for mapped motion tracks."
           }
         }
       }
