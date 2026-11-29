@@ -216,6 +216,89 @@ def create_armature(spec: dict):
     return rig
 
 
+
+def _segment_distance_squared(point: Vector, start: Vector, end: Vector) -> float:
+    direction = end - start
+    length_squared = direction.length_squared
+    if length_squared <= 1e-12:
+        return (point - start).length_squared
+    factor = max(0.0, min(1.0, (point - start).dot(direction) / length_squared))
+    closest = start + factor * direction
+    return (point - closest).length_squared
+
+
+def _mesh_objects(root):
+    """Return every mesh object in an object hierarchy, including the root."""
+    if root.type == "MESH":
+        yield root
+    for child in root.children_recursive:
+        if child.type == "MESH":
+            yield child
+
+
+def apply_automatic_skin(root, rig, skin_spec: dict) -> int:
+    """Create normalized distance-based vertex weights and an Armature modifier.
+
+    Every mesh vertex is weighted to its nearest bones by distance to each bone
+    segment. This is deterministic automatic weighting, not a substitute for
+    artist-authored weights on demanding character topology.
+    """
+    bones = [bone for bone in rig.data.bones if bone.use_deform]
+    if not bones:
+        raise ValueError(f"Armature '{rig.name}' has no deform bones")
+    max_influences = int(skin_spec.get("max_influences", 4))
+    falloff = float(skin_spec.get("falloff", 2.0))
+    bone_segments = [
+        (bone.name, bone.head_local.copy(), bone.tail_local.copy())
+        for bone in bones
+    ]
+    world_to_rig = rig.matrix_world.inverted()
+    mesh_objects = list(_mesh_objects(root))
+    if not mesh_objects:
+        raise ValueError(f"Object '{root.name}' has no mesh geometry to skin")
+
+    weighted_vertices = 0
+    for mesh_obj in mesh_objects:
+        if mesh_obj.type != "MESH" or not mesh_obj.data.vertices:
+            continue
+        assignments = {name: ([], []) for name, _, _ in bone_segments}
+        for vertex in mesh_obj.data.vertices:
+            world_position = mesh_obj.matrix_world @ vertex.co
+            rig_position = world_to_rig @ world_position
+            scored = []
+            for bone_name, head, tail in bone_segments:
+                distance_squared = _segment_distance_squared(rig_position, head, tail)
+                score = 1.0 / ((distance_squared + 1e-8) ** (falloff / 2.0))
+                scored.append((score, bone_name))
+            scored.sort(reverse=True)
+            selected = scored[:max_influences]
+            total = sum(score for score, _ in selected)
+            if total <= 0:
+                raise RuntimeError(f"Could not calculate skin weights for '{mesh_obj.name}'")
+            for score, bone_name in selected:
+                indices, weights = assignments[bone_name]
+                indices.append(vertex.index)
+                weights.append(score / total)
+            weighted_vertices += 1
+
+        for bone_name, (indices, weights) in assignments.items():
+            if not indices:
+                continue
+            existing = mesh_obj.vertex_groups.get(bone_name)
+            if existing:
+                mesh_obj.vertex_groups.remove(existing)
+            group = mesh_obj.vertex_groups.new(name=bone_name)
+            group.add(indices, weights, "REPLACE")
+
+        modifier = mesh_obj.modifiers.new(name="TTC Armature Deform", type="ARMATURE")
+        modifier.object = rig
+        modifier.use_vertex_groups = True
+        modifier.use_deform_preserve_volume = True
+        mesh_obj["text_to_cinema_skin_rig"] = rig.name
+        mesh_obj["text_to_cinema_skin_method"] = "nearest_bone_segments"
+    return weighted_vertices
+
+
 def build(document: dict, output_path: Path, *, preview: bool = False, asset_dir: Path | None = None):
     scene = bpy.context.scene
     # Start from a clean scene so repeated builds are deterministic.
@@ -279,6 +362,12 @@ def build(document: dict, output_path: Path, *, preview: bool = False, asset_dir
             world_matrix = rig.matrix_world.copy()
             rig.parent = objects_by_id[parent_id]
             rig.matrix_world = world_matrix
+    # Automatic vertex weighting deforms mesh geometry with the armature.
+    for object_spec in document["objects"]:
+        skin_spec = object_spec.get("skin")
+        if skin_spec:
+            rig = armatures_by_id[skin_spec["armature_id"]]
+            apply_automatic_skin(objects_by_id[object_spec["id"]], rig, skin_spec)
     # Rigid bone attachments preserve the object's initial world transform.
     for object_spec in document["objects"]:
         target = object_spec.get("attach_to")
