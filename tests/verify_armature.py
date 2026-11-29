@@ -41,6 +41,27 @@ paths = [curve.data_path for curve in all_curves]
 expected_path = 'pose.bones["left_upper_arm"].rotation_euler'
 rotation_curves = [curve for curve in all_curves if curve.data_path == expected_path]
 assert rotation_curves, f"Missing bone rotation curves: {paths}"
+
+# A second rig uses a different name for the same conceptual arm bone. The
+# instance-level bone_map must retarget the clip's left_upper_arm track to arm_L.
+mapped_rigs = [obj for obj in bpy.data.objects if obj.type == "ARMATURE" and obj.get("text_to_cinema_id") == "alternate_named_rig"]
+assert len(mapped_rigs) == 1, "Expected exactly one alternate-naming armature"
+mapped_rig = mapped_rigs[0]
+assert "arm_L" in mapped_rig.data.bones, "Alternate rig is missing arm_L"
+assert mapped_rig.animation_data and mapped_rig.animation_data.action, "Expected mapped motion action on alternate rig"
+mapped_action = mapped_rig.animation_data.action
+if hasattr(mapped_action, "fcurves"):
+    mapped_curves = list(mapped_action.fcurves)
+else:
+    mapped_curves = []
+    for layer in mapped_action.layers:
+        for strip in layer.strips:
+            for slot in mapped_action.slots:
+                bag = strip.channelbag(slot)
+                if bag:
+                    mapped_curves.extend(bag.fcurves)
+mapped_path = 'pose.bones["arm_L"].rotation_euler'
+assert any(curve.data_path == mapped_path for curve in mapped_curves), "Motion clip was not remapped onto arm_L"
 assert min(len(curve.keyframe_points) for curve in rotation_curves) >= 8, "Expected repeated motion keyframes on the arm"
 # Confirm actual vertex deformation from automatic skin weights.
 scene = bpy.context.scene
