@@ -117,8 +117,8 @@ text-to-cinema render-project examples/first_project.json --preview --output out
 ## خارطة الطريق
 
 1. **المكتمل والمختبر:** لغة المشاهد، التحقق، بناء Blender، تحريك الأجسام والكاميرا، تصيير MP4، وتجميع لقطات بقطع مباشر وانتقال Crossfade.
-2. **المكتمل في هذه المرحلة:** إنشاء هياكل Armature عامة بعظام مترابطة وتحريك دوران العظام؛ جرى تنفيذ أوزان تلقائية بالمسافة إلى قطع العظام مع اختبار تشوه الرؤوس فعلياً؛ الأوزان اليدوية المتقدمة ما زالت لاحقاً.
-3. **التالي:** مكتبة حركات قابلة لإعادة الاستخدام وتحسين جودة الأوزان والتشوه عند المفاصل.
+2. **المكتمل في هذه المرحلة:** إنشاء هياكل Armature عامة بعظام مترابطة وتحريك دوران العظام؛ جرى تنفيذ أوزان تلقائية بالمسافة إلى قطع العظام مع اختبار تشوه الرؤوس فعلياً؛ الأوزان اليدوية المتقدمة ما زالت لاحقاً. تمت إضافة مكتبة مقاطع حركة قابلة لإعادة الاستخدام مع تكرار سلس.
+3. **التالي:** تحسين جودة الأوزان والتشوه عند المفاصل، وإضافة مكتبة حركات أوسع وأدوات تحريرها.
 4. **لاحقاً:** انتقالات بين اللقطات، مسارات كاميرا، صوت ومزامنة، ومونتاج نهائي.
 5. **الهدف طويل المدى:** تحويل أوصاف نصية أكثر حرية إلى مشاهد قابلة للتنفيذ، مع بقاء محرك التصيير مستقلاً عن أي API مدفوع.
 
@@ -133,7 +133,7 @@ text-to-cinema render-project examples/first_project.json --preview --output out
 
 ### Rigid bone attachments
 
-Objects may use `attach_to: "rig_id.bone_id"` to follow an armature bone as a rigid part. An armature may use `parent_id` to follow a scene object. This is useful for assembled parts such as heads, limbs, props, and mechanical components. It preserves the initial world transform. This is rigid parenting, not deformable skinning: vertex weights and smooth joint deformation are not implemented yet.
+Objects may use `attach_to: "rig_id.bone_id"` to follow an armature bone as a rigid part. An armature may use `parent_id` to follow a scene object. This is useful for assembled parts such as heads, limbs, props, and mechanical components. It preserves the initial world transform. This is rigid parenting for props or rigid parts. Mesh deformation is handled separately by the automatic skinning system described below.
 
 
 ### Automatic mesh skinning
@@ -145,3 +145,35 @@ Add a `skin` object to a mesh scene object to create vertex groups and an Armatu
 ```
 
 The current deterministic method ranks deform bones by distance from each vertex to the bone segment, keeps up to `max_influences` (1–8), and normalizes the weights. It supports primitive meshes and mesh children inside imported GLB objects. This is a usable automatic starting point, not artist-quality weight painting; difficult joints, unusual topology, and complex rigs may need authored weights and visual adjustment.
+
+
+### Reusable motion clips
+
+A scene can define reusable `motion_clips` and place them on a rig with `motion_instances`. Each track targets a bone and contains time-stamped transform vectors. Instances support speed adjustment and repetition. A repeated clip must start and end at the same value on every track, and the full playback must fit inside the scene duration.
+
+```json
+"motion_clips": [{
+  "id": "arm_wave",
+  "duration_seconds": 1.5,
+  "interpolation": "ease_in_out",
+  "tracks": [{
+    "bone_id": "left_upper_arm",
+    "type": "rotate",
+    "keyframes": [
+      {"time_seconds": 0, "value": [0, 0, 0]},
+      {"time_seconds": 0.75, "value": [0, 0, 20]},
+      {"time_seconds": 1.5, "value": [0, 0, 0]}
+    ]
+  }]
+}],
+"motion_instances": [{
+  "id": "wave_twice",
+  "clip_id": "arm_wave",
+  "rig_id": "humanoid",
+  "start_seconds": 0,
+  "speed": 1,
+  "repeat_count": 2
+}]
+```
+
+The example character uses this system to play a two-cycle arm wave. Clips are JSON data; no paid AI service is required.
