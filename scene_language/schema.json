@@ -490,6 +490,18 @@
             "minimum": 1,
             "maximum": 100,
             "default": 1
+          },
+          "bone_map": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Maps motion-clip bone ids to bone ids in the target armature."
           }
         }
       }
