@@ -17,6 +17,7 @@ class SceneValidatorTests(unittest.TestCase):
 
     def motion_scene(self):
         scene = copy.deepcopy(self.example)
+        scene["actions"] = []
         scene["armatures"] = [{
             "id": "rig", "name": "Motion Test Rig",
             "bones": [
